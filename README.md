@@ -1,16 +1,96 @@
-# Your stack
+# Continuum build kit for EventModelers
 
-TODO — this is a placeholder project scaffold, installed by `init --build-kit` for a
-stack that isn't built into this CLI yet. Replace this file (and everything else under
-`root/`) with a real minimal starter for your stack: build/dependency file, source
-layout, a slices directory the skills in `.claude/skills/` generate into, and whatever
-local infra (docker-compose, migrations, etc.) it needs to run.
+A build kit that turns event models created with EMStudio (eventmodelers) into a .NET backend that uses the
+[Continuum](https://github.com/zbarrier/Continuum) framework.
 
-See an existing stack's `templates/root/` in the eventmodelers-cli source —
-`stacks/node`, `stacks/supabase`, `stacks/axon`, `stacks/umadb` — for the shape
-a real one takes.
+It has two parts:
 
-Once this is filled in and working, consider contributing it back as a first-class
-stack: copy `.build-kit/`, `.claude/skills/`, and this `root/` scaffold into
-`stacks/<name>/templates/` in the eventmodelers-cli repo and register it in `STACKS`
-(cli.js) — see that repo's README, "Adding a stack".
+- **A starter solution**, `Helpdesk.slnx`, that runs as it is. Its one domain, Tickets, has a worked example of each kind of slice.
+- **The build skills**, in `.claude/skills` and `.build-kit`, that tell a coding agent how to build a slice from the board the same way.
+
+| On the board | In the code |
+|---|---|
+| Command and events (state change) | A method on an event-sourced Orleans grain, with its events in KurrentDB |
+| Read model about one thing (state view) | A projection grain |
+| Read model with a list (state view) | A Postgres table or a RavenDB collection, filled by the Subscriptions Worker |
+| Automation | A grain that reacts to events and runs a command |
+
+## Run the starter
+
+You need the .NET 10 SDK or later and Docker.
+
+```powershell
+dotnet run --project src/Helpdesk.AppHost
+```
+
+| What | Where |
+|---|---|
+| Aspire dashboard | The link with a sign-in token in the console output |
+| API contract | https://localhost:7111/openapi/v1.json |
+| KurrentDB events | http://localhost:2113 |
+| RavenDB Studio, when RavenDB is the store | http://localhost:18080 |
+
+To try it, open a ticket. The automation then assigns it to the on-call agent:
+
+```powershell
+Invoke-RestMethod https://localhost:7111/tickets -Method Post -ContentType application/json -Body '{"title":"Printer on fire","customerEmail":"ann@example.com","priority":"High"}'
+Invoke-RestMethod https://localhost:7111/tickets
+```
+
+Run the tests with `dotnet test --solution Helpdesk.slnx`.
+
+## Set it up for your app
+
+1. **Rename it**, before you build the first slice. The name must be one PascalCase word:
+
+   ```powershell
+   node .build-kit/lib/util/rename-app.cjs Webshop
+   ```
+
+2. **Choose the settings** at the top of `.build-kit/CLAUDE.md`: the read-model store, and whether slices get HTTP endpoints. When you change
+   the store, also change `ReadModels:Store` in `src/Helpdesk.AppHost/appsettings.json`.
+3. **Decide whether the app has tenants**, such as several customer companies that must not see each other's data. If it does, ask your
+   coding agent to "add sign-in and tenancy by following `.claude/skills/build-state-change/references/tenancy-and-sign-in.md`" now, before any
+   slice. The tenant is part of every grain key and stream name, so adding it later means migrating the stored events. It needs sign-in because it
+   comes from the signed-in user's `tenant_id` claim. See [Not included](#not-included).
+4. **Fill in the domains and aggregates table** in `.build-kit/CLAUDE.md`. The board usually doesn't say which aggregate a command belongs to,
+   and it is hard to change once events are stored.
+5. **Connect your board.** The `connect` skill asks for the connection details and saves them in `.eventmodelers/config.json`, which git ignores.
+   The slices in `.build-kit/.slices` come from the demo board; delete them when you connect your own.
+6. **Build a slice.** Start your coding agent in this folder and ask for one slice, such as "build the slice Add Item". Review the result
+   before you go on.
+
+`node .build-kit/ralph-claude.js` builds every slice with the status `Planned` on its own. It doesn't ask for permission, and it commits and merges
+to `main`. Use it only when the slices you built one by one look right. See `.build-kit/README.md`.
+
+Keep the Tickets domain until you have a slice of each kind yourself, because the skills point the agent at it.
+
+## Projects
+
+| Project | What it does |
+|---|---|
+| `src/Helpdesk.AppHost` | Starts everything with Aspire, for development |
+| `src/Helpdesk.Silo` | Hosts the grains |
+| `src/Helpdesk.Subscriptions.Worker` | Fills the list views from KurrentDB. Run exactly one instance |
+| `src/Helpdesk.API` | HTTP endpoints that call the grains |
+| `src/Features/<Domain>` | One domain: `Abstractions`, `Grains`, `Automations` and `Projections` |
+| `src/Helpdesk.ReadModels.Postgres`, `.RavenDB` | What the list views of each store share |
+| `src/Helpdesk.SharedKernel`, `src/Helpdesk.ServiceDefaults` | What all domains and hosts share |
+
+**Do you need the API?** A Blazor Server app can be an Orleans client itself and call the grains. Blazor WebAssembly, or any other app that runs in
+the browser or on a phone, needs it.
+
+**Postgres or RavenDB?** Postgres is the default. The starter has the same list view, Open Tickets, in both, so you can compare them. Your
+own slices are built for the one in the settings, and you can remove the other.
+
+## Not included
+
+- **Sign-in.** Every event is recorded as done by `anonymous`, and anyone who can reach the API can call it. Add authentication before you
+  publish it.
+- **Tenants.** The app has one. Add tenancy before you store events you want to keep.
+
+Both are optional. [tenancy-and-sign-in.md](.claude/skills/build-state-change/references/tenancy-and-sign-in.md) describes how to add them. The steps
+come from adding both to a copy of this starter, where users of one tenant couldn't reach another's tickets, with Postgres or RavenDB. Sign-in
+without tenants and an external identity provider weren't tried. The file lists the cases to test in your own app.
+
+You can add sign-in later without changing the slices' use of the current user, but events stored before then keep `anonymous` as their user.

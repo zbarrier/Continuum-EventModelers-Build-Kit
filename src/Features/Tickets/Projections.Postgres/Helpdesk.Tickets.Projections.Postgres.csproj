@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The domain's list read models in Postgres. -->
+
+  <ItemGroup>
+	<!-- Used by dotnet ef to write the migrations. -->
+	<PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+	<ProjectReference Include="..\..\..\Helpdesk.ReadModels.Postgres\Helpdesk.ReadModels.Postgres.csproj" />
+	<ProjectReference Include="..\Projections\Helpdesk.Tickets.Projections.csproj" />
+  </ItemGroup>
+
+</Project>

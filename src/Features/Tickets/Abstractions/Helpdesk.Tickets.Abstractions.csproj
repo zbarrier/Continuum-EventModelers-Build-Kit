@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The domain's contracts: grain interfaces, commands, events, value objects and what the read models return. -->
+
+  <ItemGroup>
+	<PackageReference Include="Continuum.CSharpFunctionalExtensions.Orleans" />
+	<PackageReference Include="Continuum.Domain.Orleans" />
+	<PackageReference Include="Microsoft.Orleans.Sdk" />
+  </ItemGroup>
+
+  <ItemGroup>
+	<ProjectReference Include="..\..\..\Helpdesk.SharedKernel\Helpdesk.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

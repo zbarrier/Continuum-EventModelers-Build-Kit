@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What every domain's Postgres read models share: the projection base, the checkpoints and the grain storage. -->
+
+  <ItemGroup>
+	<PackageReference Include="Continuum.Streaming" />
+	<PackageReference Include="EFCore.NamingConventions" />
+	<PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+	<PackageReference Include="Microsoft.Orleans.Persistence.AdoNet" />
+	<PackageReference Include="Microsoft.Orleans.Server" />
+	<PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+
+  <ItemGroup>
+	<EmbeddedResource Include="OrleansGrainStorage\*.sql" />
+  </ItemGroup>
+
+  <ItemGroup>
+	<ProjectReference Include="..\Helpdesk.SharedKernel\Helpdesk.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The domain's list read models in RavenDB. -->
+
+  <ItemGroup>
+	<ProjectReference Include="..\..\..\Helpdesk.ReadModels.RavenDB\Helpdesk.ReadModels.RavenDB.csproj" />
+	<ProjectReference Include="..\Projections\Helpdesk.Tickets.Projections.csproj" />
+  </ItemGroup>
+
+</Project>

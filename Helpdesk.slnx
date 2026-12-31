@@ -1,0 +1,31 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+	<File Path="Directory.Build.props" />
+	<File Path="Directory.Packages.props" />
+	<File Path="global.json" />
+	<File Path="README.md" />
+  </Folder>
+  <Folder Name="/src/">
+	<Project Path="src/Helpdesk.API/Helpdesk.API.csproj" />
+	<Project Path="src/Helpdesk.AppHost/Helpdesk.AppHost.csproj" />
+	<Project Path="src/Helpdesk.ReadModels.Postgres/Helpdesk.ReadModels.Postgres.csproj" />
+	<Project Path="src/Helpdesk.ReadModels.RavenDB/Helpdesk.ReadModels.RavenDB.csproj" />
+	<Project Path="src/Helpdesk.ServiceDefaults/Helpdesk.ServiceDefaults.csproj" />
+	<Project Path="src/Helpdesk.SharedKernel/Helpdesk.SharedKernel.csproj" />
+	<Project Path="src/Helpdesk.Silo/Helpdesk.Silo.csproj" />
+	<Project Path="src/Helpdesk.Subscriptions.Worker/Helpdesk.Subscriptions.Worker.csproj" />
+  </Folder>
+  <Folder Name="/src/Features/" />
+  <Folder Name="/src/Features/Tickets/">
+	<Project Path="src/Features/Tickets/Abstractions/Helpdesk.Tickets.Abstractions.csproj" />
+	<Project Path="src/Features/Tickets/Automations/Helpdesk.Tickets.Automations.csproj" />
+	<Project Path="src/Features/Tickets/Grains/Helpdesk.Tickets.Grains.csproj" />
+	<Project Path="src/Features/Tickets/Projections/Helpdesk.Tickets.Projections.csproj" />
+	<Project Path="src/Features/Tickets/Projections.Postgres/Helpdesk.Tickets.Projections.Postgres.csproj" />
+	<Project Path="src/Features/Tickets/Projections.RavenDB/Helpdesk.Tickets.Projections.RavenDB.csproj" />
+  </Folder>
+  <Folder Name="/tests/" />
+  <Folder Name="/tests/Features/">
+	<Project Path="tests/Features/Tickets/Helpdesk.Tickets.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Hosts the KurrentDB subscriptions of the list projections, as a single instance. A web app only so it serves the health endpoints. -->
+
+  <ItemGroup>
+	<PackageReference Include="CommunityToolkit.Aspire.KurrentDB" />
+	<PackageReference Include="CommunityToolkit.Aspire.RavenDB.Client" />
+	<PackageReference Include="Continuum.Streaming.Orleans.KurrentDB.SelfHostedSubscriptions" />
+  </ItemGroup>
+
+  <ItemGroup>
+	<ProjectReference Include="..\Features\Tickets\Projections.Postgres\Helpdesk.Tickets.Projections.Postgres.csproj" />
+	<ProjectReference Include="..\Features\Tickets\Projections.RavenDB\Helpdesk.Tickets.Projections.RavenDB.csproj" />
+	<ProjectReference Include="..\Helpdesk.ServiceDefaults\Helpdesk.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+</Project>

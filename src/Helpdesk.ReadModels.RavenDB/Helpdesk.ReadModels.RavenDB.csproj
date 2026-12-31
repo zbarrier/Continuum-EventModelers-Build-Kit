@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What every domain's RavenDB read models share: the projection base, the checkpoints and the grain storage. -->
+
+  <ItemGroup>
+	<PackageReference Include="Continuum.Streaming" />
+	<PackageReference Include="Microsoft.Orleans.Server" />
+	<PackageReference Include="Orleans.Providers.RavenDB" />
+	<PackageReference Include="RavenDB.Client" />
+  </ItemGroup>
+
+  <ItemGroup>
+	<ProjectReference Include="..\Helpdesk.SharedKernel\Helpdesk.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

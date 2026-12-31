@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The domain's automations: grains that react to events by running commands. The Silo hosts them. -->
+
+  <ItemGroup>
+	<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	<PackageReference Include="Continuum.Streaming" />
+	<PackageReference Include="Microsoft.Orleans.Sdk" />
+	<PackageReference Include="Microsoft.Orleans.Streaming" />
+  </ItemGroup>
+
+  <ItemGroup>
+	<ProjectReference Include="..\Abstractions\Helpdesk.Tickets.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

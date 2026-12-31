@@ -28,9 +28,9 @@ You work within **exactly ONE context at a time** — the one named in `.build-k
 8. Record each learning the moment you have it (see **Recording Learnings**), not at the end.
 9. Analyze and Implement that single slice, making use of the skills in the skills directory plus your previously collected knowledge. Make a TODO list for what needs to be done, and adjust the implementation according to the JSON definition. Carefully inspect events, fields and compare against the implemented slice. JSON is the desired state. ATTENTION: a "planned" task can also be just added specifications. So always look at the slice itself, but also the specifications. If specifications were added in json which are not on code, you need to add them in code.
 10. The slice in the json is always true, the code follows what is defined in the json
-11. Slice is only 'Done' if business logic is implemented as defined in the JSON, APIs are implemented, all scenarios in JSON are implemented in code and it fulfills the slice.json. There must be no specification in json that has no equivalent in code.
+11. Slice is only 'Done' if business logic is implemented as defined in the JSON, APIs are implemented (only when the settings in `.build-kit/CLAUDE.md` or handover ask for endpoints), all scenarios in JSON are implemented in code and it fulfills the slice.json. There must be no specification in json that has no equivalent in code.
 12. Only when `handover` is on (the task's `Handover: on` line), invoke the `ui-contract` skill for STATE_VIEW / STATE_CHANGE slices; with handover off skip this step (publishes the UI Contract section to the slice's feedback-lane markdown node)
-13. Run quality checks — TODO: your stack's build command, TODO: your stack's test command (slice-scoped only; do not run all tests).
+13. Run quality checks — `dotnet build Helpdesk.slnx --nologo -v q`, then `dotnet test --solution Helpdesk.slnx --no-build --filter-class '*.<Name>Tests'` (slice-scoped only; do not run all tests). The name is that of the command, view or processor; the skill's **Quality gate** has the exact filters.
 14. If checks pass, commit ALL changes with message: `feat: [Slice Name]` and merge back to main as FF merge (update first)
 15. Record the outcome with `npx @eventmodelers/cli slice-status Done` (or `<status>` when the task has a `Target status: <status>` line — record exactly that, it overrides everything below) — not by editing index.json, and do not call `update-slice-status`: the run loop pushes the status to the board when your turn ends. For STATE_VIEW/STATE_CHANGE slices when `handover` is enabled the status to record is `Waiting`, not `Done` — see the `ui-contract` skill, Step 4. A slice you could not finish needs no status: leave it as it is and the run loop discards the attempt.
 16. Record any reusable learning you have not recorded yet (see **Recording Learnings**).
@@ -67,8 +67,8 @@ It is recorded as an event and posted as a comment on the slice you are building
 ## Quality Requirements
 
 - ALL commits must pass this project's quality checks (typecheck/compile, lint, test)
-- TODO: your stack's build command
-- TODO: your stack's test command
+- Build: `dotnet build Helpdesk.slnx --nologo -v q`, with no warnings
+- Test: `dotnet test --solution Helpdesk.slnx --no-build --filter-class '*.<Name>Tests'` with the filters in the skill's **Quality gate**; at least one test must run
 - Do NOT commit broken code
 - Keep changes focused and minimal
 - Follow existing code patterns

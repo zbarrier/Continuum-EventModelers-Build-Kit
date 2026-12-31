@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The domain's tests. The list read model tests start Postgres and RavenDB in containers, so Docker must be running. -->
+
+  <PropertyGroup>
+	<OutputType>Exe</OutputType>
+	<RootNamespace>Helpdesk.Tickets.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+	<PackageReference Include="Continuum.Domain.Orleans.TestHarness" />
+	<PackageReference Include="Continuum.Streaming.Orleans.TestHarness" />
+	<PackageReference Include="Microsoft.NET.Test.Sdk" />
+	<PackageReference Include="Testcontainers.PostgreSql" />
+	<PackageReference Include="Testcontainers.RavenDb" />
+	<PackageReference Include="xunit.runner.visualstudio" />
+	<PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+	<ProjectReference Include="..\..\..\src\Features\Tickets\Automations\Helpdesk.Tickets.Automations.csproj" />
+	<ProjectReference Include="..\..\..\src\Features\Tickets\Grains\Helpdesk.Tickets.Grains.csproj" />
+	<ProjectReference Include="..\..\..\src\Features\Tickets\Projections.Postgres\Helpdesk.Tickets.Projections.Postgres.csproj" />
+	<ProjectReference Include="..\..\..\src\Features\Tickets\Projections.RavenDB\Helpdesk.Tickets.Projections.RavenDB.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+	<Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

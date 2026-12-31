@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- The HTTP API, for a UI that can't call the grains itself, such as Blazor WebAssembly. It calls the Silo as an Orleans client. -->
+
+  <ItemGroup>
+	<PackageReference Include="Aspire.Azure.Data.Tables" />
+	<PackageReference Include="Continuum.CSharpFunctionalExtensions.AspNetCore" />
+	<PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+	<PackageReference Include="Microsoft.Orleans.Client" />
+	<PackageReference Include="Microsoft.Orleans.Clustering.AzureStorage" />
+  </ItemGroup>
+
+  <ItemGroup>
+	<ProjectReference Include="..\Features\Tickets\Abstractions\Helpdesk.Tickets.Abstractions.csproj" />
+	<ProjectReference Include="..\Helpdesk.ServiceDefaults\Helpdesk.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+</Project>

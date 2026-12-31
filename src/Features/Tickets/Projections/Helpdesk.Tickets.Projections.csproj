@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What the domain's list read models look like from outside, whichever database keeps them. -->
+
+  <ItemGroup>
+	<ProjectReference Include="..\Abstractions\Helpdesk.Tickets.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

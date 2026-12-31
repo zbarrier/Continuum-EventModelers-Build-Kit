@@ -1,0 +1,82 @@
+<Project>
+
+  <!-- Every package version is here; projects reference packages without one. -->
+
+  <PropertyGroup>
+	<ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+	<ContinuumVersion>0.1.0-preview.2</ContinuumVersion>
+	<OrleansVersion>10.4.2</OrleansVersion>
+	<!-- Keep the SDK version in Helpdesk.AppHost.csproj the same. -->
+	<AspireVersion>13.6.5</AspireVersion>
+	<AspireCommunityToolkitVersion>13.6.1</AspireCommunityToolkitVersion>
+	<EFCoreVersion>10.0.16</EFCoreVersion>
+	<OpenTelemetryVersion>1.20.1</OpenTelemetryVersion>
+  </PropertyGroup>
+
+  <ItemGroup Label="Continuum">
+	<PackageVersion Include="Continuum.CSharpFunctionalExtensions.AspNetCore" Version="$(ContinuumVersion)" />
+	<PackageVersion Include="Continuum.CSharpFunctionalExtensions.Orleans" Version="$(ContinuumVersion)" />
+	<PackageVersion Include="Continuum.Domain.Orleans" Version="$(ContinuumVersion)" />
+	<PackageVersion Include="Continuum.Domain.Orleans.TestHarness" Version="$(ContinuumVersion)" />
+	<PackageVersion Include="Continuum.EventSourcing.Orleans.KurrentDB" Version="$(ContinuumVersion)" />
+	<PackageVersion Include="Continuum.Streaming" Version="$(ContinuumVersion)" />
+	<PackageVersion Include="Continuum.Streaming.Orleans" Version="$(ContinuumVersion)" />
+	<PackageVersion Include="Continuum.Streaming.Orleans.KurrentDB.SelfHostedSubscriptions" Version="$(ContinuumVersion)" />
+	<PackageVersion Include="Continuum.Streaming.Orleans.KurrentDB.StreamProvider" Version="$(ContinuumVersion)" />
+	<PackageVersion Include="Continuum.Streaming.Orleans.TestHarness" Version="$(ContinuumVersion)" />
+  </ItemGroup>
+
+  <ItemGroup Label="Orleans">
+	<PackageVersion Include="Microsoft.Orleans.Client" Version="$(OrleansVersion)" />
+	<PackageVersion Include="Microsoft.Orleans.Clustering.AzureStorage" Version="$(OrleansVersion)" />
+	<PackageVersion Include="Microsoft.Orleans.Persistence.AdoNet" Version="$(OrleansVersion)" />
+	<PackageVersion Include="Microsoft.Orleans.Sdk" Version="$(OrleansVersion)" />
+	<PackageVersion Include="Microsoft.Orleans.Server" Version="$(OrleansVersion)" />
+	<PackageVersion Include="Microsoft.Orleans.Streaming" Version="$(OrleansVersion)" />
+	<PackageVersion Include="Orleans.Providers.RavenDB" Version="1.0.8" />
+  </ItemGroup>
+
+  <ItemGroup Label="Aspire">
+	<PackageVersion Include="Aspire.Azure.Data.Tables" Version="$(AspireVersion)" />
+	<PackageVersion Include="Aspire.Hosting.Azure.Storage" Version="$(AspireVersion)" />
+	<PackageVersion Include="Aspire.Hosting.Orleans" Version="$(AspireVersion)" />
+	<PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="$(AspireVersion)" />
+	<PackageVersion Include="CommunityToolkit.Aspire.Hosting.KurrentDB" Version="$(AspireCommunityToolkitVersion)" />
+	<PackageVersion Include="CommunityToolkit.Aspire.Hosting.RavenDB" Version="$(AspireCommunityToolkitVersion)" />
+	<PackageVersion Include="CommunityToolkit.Aspire.KurrentDB" Version="$(AspireCommunityToolkitVersion)" />
+	<PackageVersion Include="CommunityToolkit.Aspire.RavenDB.Client" Version="$(AspireCommunityToolkitVersion)" />
+	<!-- Patched versions; the Aspire hosting packages otherwise bring in vulnerable ones. -->
+	<PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+	<PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
+	<PackageVersion Include="YamlDotNet" Version="18.1.2" />
+  </ItemGroup>
+
+  <ItemGroup Label="Read model stores">
+	<PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />
+	<PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="$(EFCoreVersion)" />
+	<PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(EFCoreVersion)" />
+	<PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+	<PackageVersion Include="RavenDB.Client" Version="6.2.22" />
+  </ItemGroup>
+
+  <ItemGroup Label="ASP.NET Core and OpenTelemetry">
+	<PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+	<PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.11.0" />
+	<PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="10.11.0" />
+	<PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="$(OpenTelemetryVersion)" />
+	<PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="$(OpenTelemetryVersion)" />
+	<PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="$(OpenTelemetryVersion)" />
+	<PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.20.2" />
+	<PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="$(OpenTelemetryVersion)" />
+  </ItemGroup>
+
+  <ItemGroup Label="Tests">
+	<PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
+	<PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+	<PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
+	<PackageVersion Include="Testcontainers.RavenDb" Version="4.17.0" />
+	<PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+	<PackageVersion Include="xunit.v3" Version="4.0.3" />
+  </ItemGroup>
+
+</Project>

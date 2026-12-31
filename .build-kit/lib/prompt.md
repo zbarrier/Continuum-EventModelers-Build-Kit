@@ -48,11 +48,12 @@ This is the build trigger. Setting `InProgress` and building are one atomic step
 
 2. Run `/load-slice sliceId=<payload.sliceId>` to fetch the full slice, then read the slice definition from `.build-kit/.slices/<contextSlug>/<sliceFolder>/slice.json`. The runner keeps a `slice.json` fresh from a summary endpoint, so a file holding only `id`, `title`, `status` and `sliceType` is that stub, not an empty slice — never conclude a slice has no elements from it. Only if the full fetch itself returns no commands/events/read models/fields is the slice actually empty.
 
-3. Determine the **slice type** from the slice.json:
+3. Determine the **slice type** from the slice.json. Take the first that fits:
    - **Translation** — `sliceType === "TRANSLATION"` → read `description` and `notes` from slice.json for hints; default to `/build-automation` if nothing else is specified
    - **Automation** — `processors` array is non-empty → invoke `/build-automation`
-   - **State-view** — `projections` or `queries` array is non-empty → invoke `/build-state-view`
-   - **State-change** — default (has `commands` / `events`) → invoke `/build-state-change`
+   - **State-view** — `sliceType === "STATE_VIEW"`, or `readmodels` is non-empty and `commands` is empty → invoke `/build-state-view`
+   - **State-change** — `commands` is non-empty → invoke `/build-state-change`
+   - **Events only** — only `events` is non-empty → nothing to build of its own; follow the **Events only** rule in `.build-kit/CLAUDE.md`
 
 4. Invoke the matching skill and follow its instructions **completely**. Do NOT implement the slice manually.
 
@@ -72,7 +73,7 @@ This is the build trigger. Setting `InProgress` and building are one atomic step
 
 5. **Verify against slice.json**: cross-check the implementation — every command field, event field, and specification in slice.json must appear in the code. No invented fields — if it is not in slice.json, it must not be in the code.
 
-6. Run quality checks (TODO: your stack's build + test commands — slice-scoped tests only, not the full suite).
+6. Run quality checks: `dotnet build Helpdesk.slnx --nologo -v q`, then only the slice's tests with `dotnet test --solution Helpdesk.slnx --no-build --filter-class '*.<Name>Tests'`. The name is that of the command, view or processor; the skill's **Quality gate** has the exact filters.
 
 7. If checks pass, commit all changes with message: `feat: [Slice Name]`.
 

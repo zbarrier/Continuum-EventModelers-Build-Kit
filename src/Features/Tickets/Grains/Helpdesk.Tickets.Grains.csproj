@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The domain's grains: its aggregates, its per-key projections, and the grains that query its list read models. -->
+
+  <ItemGroup>
+	<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	<PackageReference Include="Continuum.CSharpFunctionalExtensions.Orleans" />
+	<PackageReference Include="Continuum.Domain.Orleans" />
+	<PackageReference Include="Continuum.Streaming.Orleans" />
+	<PackageReference Include="Microsoft.Orleans.Sdk" />
+	<PackageReference Include="Microsoft.Orleans.Streaming" />
+  </ItemGroup>
+
+  <ItemGroup>
+	<ProjectReference Include="..\Abstractions\Helpdesk.Tickets.Abstractions.csproj" />
+	<ProjectReference Include="..\Projections\Helpdesk.Tickets.Projections.csproj" />
+  </ItemGroup>
+
+</Project>

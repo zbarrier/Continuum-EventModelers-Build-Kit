@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What every domain shares: connection names, who runs a command, and the contracts of the list projections. -->
+
+  <ItemGroup>
+	<PackageReference Include="Continuum.Domain.Orleans" />
+	<PackageReference Include="Continuum.Streaming" />
+	<PackageReference Include="Microsoft.Orleans.Sdk" />
+  </ItemGroup>
+
+</Project>

@@ -34,11 +34,10 @@ route, not the plan), before the final commit:
 Never copy from the plan — the contract describes what was built. The contract **is** the endpoint's
 OpenAPI 3 operation (one path, one verb) — no second, hand-made shape.
 
-1. **Use the source the stack names.** If the calling `build-state-view` / `build-state-change`
-   skill's `## UI Contract` section points to the stack's machine-readable API description (e.g. the
-   handler's `@openapi` block), take that operation **verbatim** — see the stack's
-   `ui-contract-from-openapi.md`. Do not rewrite it.
-2. **Otherwise read the endpoint's route/handler code** and write the equivalent OpenAPI operation:
+1. **Use the source the stack names.** For this stack it is the OpenAPI document that `src/Helpdesk.API` generates. Take the
+   operation from it as
+   `.claude/skills/build-state-change/references/ui-contract-from-openapi.md` describes. Do not rewrite it.
+2. **If the document isn't available, read the endpoint's code** (`src/Helpdesk.API/<Domain>/`) and write the equivalent OpenAPI operation:
    method, path, `parameters` (path / query / header), `requestBody` schema, and a response for the
    success status and for every error status the handler really returns.
 3. **Trim to what a UI needs**: drop `tags`, internal notes and anything about storage or auth plumbing

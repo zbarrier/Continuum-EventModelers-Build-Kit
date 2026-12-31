@@ -1,0 +1,28 @@
+<Project Sdk="Aspire.AppHost.Sdk/13.6.5">
+
+  <!-- Starts the whole app with its databases. Run this project. -->
+
+  <PropertyGroup>
+	<OutputType>Exe</OutputType>
+	<UserSecretsId>helpdesk-apphost</UserSecretsId>
+	<AspireUseCliBundle>true</AspireUseCliBundle>
+  </PropertyGroup>
+
+  <ItemGroup>
+	<PackageReference Include="Aspire.Hosting.Azure.Storage" />
+	<PackageReference Include="Aspire.Hosting.Orleans" />
+	<PackageReference Include="Aspire.Hosting.PostgreSQL" />
+	<PackageReference Include="CommunityToolkit.Aspire.Hosting.KurrentDB" />
+	<PackageReference Include="CommunityToolkit.Aspire.Hosting.RavenDB" />
+	<PackageReference Include="Microsoft.Bcl.Cryptography" />
+	<PackageReference Include="System.Security.Cryptography.Pkcs" />
+	<PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+
+  <ItemGroup>
+	<ProjectReference Include="..\Helpdesk.API\Helpdesk.API.csproj" />
+	<ProjectReference Include="..\Helpdesk.Silo\Helpdesk.Silo.csproj" />
+	<ProjectReference Include="..\Helpdesk.Subscriptions.Worker\Helpdesk.Subscriptions.Worker.csproj" />
+  </ItemGroup>
+
+</Project>
