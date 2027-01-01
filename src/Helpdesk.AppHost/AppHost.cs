@@ -54,9 +54,17 @@ builder.AddProject<Projects.Helpdesk_Subscriptions_Worker>("subscriptions-worker
     .WithEnvironment("ReadModels__Store", readModelStore)
     .WaitFor(silo);
 
-builder.AddProject<Projects.Helpdesk_API>("api")
+var api = builder.AddProject<Projects.Helpdesk_API>("api")
     .WithExternalHttpEndpoints()
     .WithReference(orleans.AsClient())
     .WaitFor(silo);
+
+// The pages that run on the server call the grains, and those that run in the browser call the API through this app.
+builder.AddProject<Projects.Helpdesk_Web>("web")
+    .WithExternalHttpEndpoints()
+    .WithReference(orleans.AsClient())
+    .WithReference(api)
+    .WaitFor(silo)
+    .WaitFor(api);
 
 builder.Build().Run();

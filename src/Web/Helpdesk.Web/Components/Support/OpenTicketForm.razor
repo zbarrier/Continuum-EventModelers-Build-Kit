@@ -1,0 +1,59 @@
+@* Opens a ticket (OpenTicket). *@
+@inject IClusterClient ClusterClient
+@inject ISnackbar Snackbar
+@inject ILogger<OpenTicketForm> Logger
+
+<MudPaper Class="pa-4" Elevation="1">
+    <form @onsubmit="SubmitAsync" novalidate>
+        <MudStack Spacing="3">
+            @if (_form.Error is not null)
+            {
+                <MudAlert Severity="Severity.Error">@_form.Error</MudAlert>
+            }
+            <MudTextField @bind-Value="_title" Label="Title" Variant="Variant.Outlined"
+                          Error="@_form.HasError(nameof(OpenTicketCommand.Title))" ErrorText="@_form.ErrorText(nameof(OpenTicketCommand.Title))" />
+            <MudTextField @bind-Value="_customerEmail" Label="Customer email" InputType="InputType.Email" Variant="Variant.Outlined"
+                          Error="@_form.HasError(nameof(OpenTicketCommand.CustomerEmail))" ErrorText="@_form.ErrorText(nameof(OpenTicketCommand.CustomerEmail))" />
+            <MudSelect T="string" @bind-Value="_priority" Label="Priority" Variant="Variant.Outlined"
+                       Error="@_form.HasError(nameof(OpenTicketCommand.Priority))" ErrorText="@_form.ErrorText(nameof(OpenTicketCommand.Priority))">
+                <MudSelectItem Value="@TicketPriority.Low" />
+                <MudSelectItem Value="@TicketPriority.Normal" />
+                <MudSelectItem Value="@TicketPriority.High" />
+            </MudSelect>
+            <div>
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="_form.Submitting">Open Ticket</MudButton>
+            </div>
+        </MudStack>
+    </form>
+</MudPaper>
+
+@code {
+    // The same ID each time the form is submitted, so trying again can't open a second ticket.
+    private readonly string _ticketId = TicketId.Format(Guid.CreateVersion7());
+    private CommandForm _form = default!;
+    private string _title = "";
+    private string _customerEmail = "";
+    private string _priority = TicketPriority.Normal;
+
+    /// <summary>The ticket was opened. Gives its ID.</summary>
+    [Parameter]
+    public EventCallback<string> Opened { get; set; }
+
+    protected override void OnInitialized() => _form = new CommandForm(Logger, new Dictionary<string, string>
+    {
+        [nameof(OpenTicketCommand.Title)] = "Title",
+        [nameof(OpenTicketCommand.CustomerEmail)] = "Customer email",
+        [nameof(OpenTicketCommand.Priority)] = "Priority",
+    });
+
+    private async Task SubmitAsync()
+    {
+        var response = await _form.SubmitAsync(() => ClusterClient.GetGrain<ITicketGrain>(_ticketId)
+            .OpenTicketAsync(new OpenTicketCommand(_title, _customerEmail, _priority)));
+        if (response is not null)
+        {
+            Snackbar.Add("Ticket opened", Severity.Success);
+            await Opened.InvokeAsync(_ticketId);
+        }
+    }
+}

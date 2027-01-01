@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!-- The web app's component tests. Fakes stand in for the grains and the API, so nothing else has to run. -->
+
+  <PropertyGroup>
+	<OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+	<PackageReference Include="bunit" />
+	<PackageReference Include="Microsoft.NET.Test.Sdk" />
+	<PackageReference Include="NSubstitute" />
+	<PackageReference Include="xunit.runner.visualstudio" />
+	<PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+	<ProjectReference Include="..\Helpdesk.Web\Helpdesk.Web.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+	<Using Include="Bunit" />
+	<Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

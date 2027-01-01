@@ -1,0 +1,13 @@
+@* The Open Ticket screen: where a support agent opens a ticket for a customer who called. *@
+@page "/tickets/new"
+@inject NavigationManager Navigation
+
+<PageTitle>Open Ticket</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-4">Open Ticket</MudText>
+
+<OpenTicketForm Opened="ShowTicket" />
+
+@code {
+    private void ShowTicket(string ticketId) => Navigation.NavigateTo(TicketPage.Url(ticketId, justOpened: true));
+}

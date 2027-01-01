@@ -1,0 +1,44 @@
+@* The layout of the pages that run on the server. *@
+@inherits LayoutComponentBase
+
+<MudThemeProvider Theme="HelpdeskTheme.Theme" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <MudAppBar Elevation="1">
+        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="ToggleDrawer" aria-label="Menu" />
+        <MudText Typo="Typo.h6" Class="ml-2">Helpdesk</MudText>
+    </MudAppBar>
+    <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="2">
+        <MudNavMenu>
+            <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">Home</MudNavLink>
+            <MudNavLink Href="tickets" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.ListAlt">Ticket Queue</MudNavLink>
+            <MudNavLink Href="tickets/new" Icon="@Icons.Material.Filled.Add">Open Ticket</MudNavLink>
+            <MudNavLink Href="report-problem" Icon="@Icons.Material.Filled.SupportAgent">Report a Problem</MudNavLink>
+        </MudNavMenu>
+    </MudDrawer>
+    <MudMainContent>
+        <MudContainer MaxWidth="MaxWidth.Large" Class="pt-6">
+            <ErrorBoundary @ref="_errorBoundary">
+                <ChildContent>
+                    @Body
+                </ChildContent>
+                <ErrorContent>
+                    <MudAlert Severity="Severity.Error">Something went wrong on this page. Reload it to try again.</MudAlert>
+                </ErrorContent>
+            </ErrorBoundary>
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>
+
+@code {
+    private bool _drawerOpen = true;
+    private ErrorBoundary? _errorBoundary;
+
+    // Another page was opened, so the error of the last one is gone.
+    protected override void OnParametersSet() => _errorBoundary?.Recover();
+
+    private void ToggleDrawer() => _drawerOpen = !_drawerOpen;
+}

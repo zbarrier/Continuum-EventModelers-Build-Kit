@@ -1,0 +1,26 @@
+@* The Report a Problem screen: where a customer opens a ticket. It runs in the browser (browserClient). *@
+@page "/report-problem"
+@layout BrowserLayout
+@attribute [ExcludeFromInteractiveRouting]
+@attribute [BrowserPage]
+
+<BrowserProviders />
+
+<PageTitle>Report a Problem</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-4">Report a Problem</MudText>
+
+@if (_ticketId is null)
+{
+    <ReportProblemForm Reported="ShowTicket" />
+}
+else
+{
+    <ReportedProblemSection TicketId="@_ticketId" />
+}
+
+@code {
+    private string? _ticketId;
+
+    private void ShowTicket(string ticketId) => _ticketId = ticketId;
+}

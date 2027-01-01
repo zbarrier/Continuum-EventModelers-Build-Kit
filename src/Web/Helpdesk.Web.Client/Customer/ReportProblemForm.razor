@@ -1,0 +1,63 @@
+@* Opens a ticket (POST /tickets). *@
+@inject HttpClient Api
+@inject ILogger<ReportProblemForm> Logger
+
+<MudPaper Class="pa-4" Elevation="1">
+    <form @onsubmit="SubmitAsync" novalidate>
+        <MudStack Spacing="3">
+            @if (_form.Error is not null)
+            {
+                <MudAlert Severity="Severity.Error">@_form.Error</MudAlert>
+            }
+            <MudTextField @bind-Value="_title" Label="Title" Variant="Variant.Outlined"
+                          Error="@_form.HasError(nameof(OpenTicketRequest.Title))" ErrorText="@_form.ErrorText(nameof(OpenTicketRequest.Title))" />
+            <MudTextField @bind-Value="_customerEmail" Label="Customer email" InputType="InputType.Email" Variant="Variant.Outlined"
+                          Error="@_form.HasError(nameof(OpenTicketRequest.CustomerEmail))" ErrorText="@_form.ErrorText(nameof(OpenTicketRequest.CustomerEmail))" />
+            <MudSelect T="string" @bind-Value="_priority" Label="Priority" Variant="Variant.Outlined"
+                       Error="@_form.HasError(nameof(OpenTicketRequest.Priority))" ErrorText="@_form.ErrorText(nameof(OpenTicketRequest.Priority))">
+                @foreach (var priority in Priorities)
+                {
+                    <MudSelectItem Value="@priority" />
+                }
+            </MudSelect>
+            <div>
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="_form.Submitting">Send</MudButton>
+            </div>
+        </MudStack>
+    </form>
+</MudPaper>
+
+@code {
+    // The values of TicketPriority, which this project can't reference.
+    private static readonly string[] Priorities = ["Low", "Normal", "High"];
+
+    private ApiForm _form = default!;
+    private string _title = "";
+    private string _customerEmail = "";
+    private string _priority = "Normal";
+
+    /// <summary>The ticket was opened. Gives its ID.</summary>
+    [Parameter]
+    public EventCallback<string> Reported { get; set; }
+
+    protected override void OnInitialized() => _form = new ApiForm(Logger, new Dictionary<string, string>
+    {
+        [nameof(OpenTicketRequest.Title)] = "Title",
+        [nameof(OpenTicketRequest.CustomerEmail)] = "Customer email",
+        [nameof(OpenTicketRequest.Priority)] = "Priority",
+    });
+
+    private async Task SubmitAsync()
+    {
+        var opened = await _form.SubmitAsync<OpenTicketResult>(
+            () => Api.PostAsJsonAsync("tickets", new OpenTicketRequest(_title, _customerEmail, _priority)));
+        if (opened is not null)
+        {
+            await Reported.InvokeAsync(opened.TicketId);
+        }
+    }
+
+    private sealed record OpenTicketRequest(string Title, string CustomerEmail, string Priority);
+
+    private sealed record OpenTicketResult(string TicketId, int Version);
+}

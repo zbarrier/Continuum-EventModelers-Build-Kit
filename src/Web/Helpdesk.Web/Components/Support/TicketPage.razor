@@ -1,0 +1,34 @@
+@* The Ticket screen: one ticket and what can be done with it. *@
+@page "/tickets/{Id:guid}"
+
+<PageTitle>Ticket</PageTitle>
+
+<MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudText Typo="Typo.h4" HtmlTag="h1">Ticket</MudText>
+    @if (_details is { ClosedAt: null })
+    {
+        <CloseTicketButton TicketId="@_details.TicketId" Closed="ShowClosedAsync" />
+    }
+</MudStack>
+
+<TicketDetailsSection @ref="_section" TicketId="@TicketId.Format(Id)" JustOpened="JustOpened" Loaded="ShowActions" />
+
+@code {
+    private TicketDetailsSection? _section;
+    private TicketDetails? _details;
+
+    /// <summary>The ticket's ID.</summary>
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [SupplyParameterFromQuery(Name = "opened")]
+    public bool JustOpened { get; set; }
+
+    /// <param name="ticketId">The ticket to show.</param>
+    /// <param name="justOpened">The ticket was opened a moment ago, so the page waits for the read model to have it.</param>
+    public static string Url(string ticketId, bool justOpened = false) => $"tickets/{ticketId}{(justOpened ? "?opened=true" : "")}";
+
+    private void ShowActions(TicketDetails? details) => _details = details;
+
+    private Task ShowClosedAsync() => _section!.ReloadUntilAsync(details => details.ClosedAt is not null);
+}

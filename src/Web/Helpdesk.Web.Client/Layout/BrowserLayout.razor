@@ -1,0 +1,15 @@
+@* The layout of the pages that run in the browser. It is plain HTML, so only the links in it work. *@
+@inherits LayoutComponentBase
+
+<MudThemeProvider Theme="HelpdeskTheme.Theme" />
+
+<MudLayout>
+    <MudAppBar Elevation="1">
+        <MudLink Href="/" Color="Color.Inherit" Underline="Underline.None" Typo="Typo.h6">Helpdesk</MudLink>
+    </MudAppBar>
+    <MudMainContent>
+        <MudContainer MaxWidth="MaxWidth.Large" Class="pt-6">
+            @Body
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>

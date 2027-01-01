@@ -1,0 +1,32 @@
+@* Closes the ticket (CloseTicket). *@
+@inject IClusterClient ClusterClient
+@inject ISnackbar Snackbar
+@inject ILogger<CloseTicketButton> Logger
+
+<MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="CloseAsync" Disabled="_form.Submitting">Close Ticket</MudButton>
+
+@code {
+    private CommandForm _form = default!;
+
+    [Parameter, EditorRequired]
+    public string TicketId { get; set; } = "";
+
+    /// <summary>The ticket was closed.</summary>
+    [Parameter]
+    public EventCallback Closed { get; set; }
+
+    protected override void OnInitialized() => _form = new CommandForm(Logger, new Dictionary<string, string>());
+
+    private async Task CloseAsync()
+    {
+        var response = await _form.SubmitAsync(() => ClusterClient.GetGrain<ITicketGrain>(TicketId).CloseTicketAsync(new CloseTicketCommand()));
+        if (response is null)
+        {
+            Snackbar.Add(_form.Error!, Severity.Error);
+            return;
+        }
+
+        Snackbar.Add("Ticket closed", Severity.Success);
+        await Closed.InvokeAsync();
+    }
+}

@@ -1,0 +1,73 @@
+@* The ticket the customer just opened (GET /tickets/{ticketId}). *@
+@using System.Net
+@implements IDisposable
+@inject HttpClient Api
+@inject ILogger<ReportedProblemSection> Logger
+
+<MudAlert Severity="Severity.Success" Class="mb-4">Thank you. We received your problem.</MudAlert>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" aria-label="Loading your ticket" />
+}
+else if (_ticket is null)
+{
+    <MudAlert Severity="Severity.Info">Your ticket can't be shown yet. Its number is @TicketId.</MudAlert>
+}
+else
+{
+    <MudPaper Class="pa-4" Elevation="1">
+        <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">@_ticket.Title</MudText>
+        <MudText>Ticket number: @_ticket.TicketId</MudText>
+        <MudText>Received: @_ticket.OpenedAt.ToLocalTime().ToString("g")</MudText>
+    </MudPaper>
+}
+
+@code {
+    private readonly CancellationTokenSource _disposed = new();
+    private TicketDetails? _ticket;
+    private bool _loading = true;
+
+    [Parameter, EditorRequired]
+    public string TicketId { get; set; } = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // The read model follows the command with a short delay, and the API answers 404 until then.
+            for (var attempt = 0; attempt < 20 && _ticket is null; attempt++)
+            {
+                if (attempt > 0)
+                {
+                    await Task.Delay(250, _disposed.Token);
+                }
+
+                using var response = await Api.GetAsync($"tickets/{TicketId}", _disposed.Token);
+                if (response.StatusCode != HttpStatusCode.NotFound)
+                {
+                    response.EnsureSuccessStatusCode();
+                    _ticket = await response.Content.ReadFromJsonAsync<TicketDetails>(_disposed.Token);
+                }
+            }
+        }
+        catch (OperationCanceledException) when (_disposed.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Ticket {TicketId} could not be loaded.", TicketId);
+        }
+
+        _loading = false;
+    }
+
+    public void Dispose()
+    {
+        _disposed.Cancel();
+        _disposed.Dispose();
+    }
+
+    private sealed record TicketDetails(string TicketId, string Title, DateTimeOffset OpenedAt);
+}

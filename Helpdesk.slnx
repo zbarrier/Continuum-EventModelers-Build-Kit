@@ -24,6 +24,11 @@
 	<Project Path="src/Features/Tickets/Projections.Postgres/Helpdesk.Tickets.Projections.Postgres.csproj" />
 	<Project Path="src/Features/Tickets/Projections.RavenDB/Helpdesk.Tickets.Projections.RavenDB.csproj" />
   </Folder>
+  <Folder Name="/src/Web/">
+    <Project Path="src/Web/Helpdesk.Web.Client/Helpdesk.Web.Client.csproj" />
+    <Project Path="src/Web/Helpdesk.Web.Tests/Helpdesk.Web.Tests.csproj" />
+    <Project Path="src/Web/Helpdesk.Web/Helpdesk.Web.csproj" />
+  </Folder>
   <Folder Name="/tests/" />
   <Folder Name="/tests/Features/">
 	<Project Path="tests/Features/Tickets/Helpdesk.Tickets.Tests.csproj" />

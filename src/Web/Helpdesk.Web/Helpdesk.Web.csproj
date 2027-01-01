@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- The web app. Its pages run on the server and call the grains. Pages that run in the browser are in Helpdesk.Web.Client. -->
+
+  <PropertyGroup>
+	<BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+  </PropertyGroup>
+
+  <ItemGroup>
+	<PackageReference Include="Aspire.Azure.Data.Tables" />
+	<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
+	<PackageReference Include="Microsoft.Extensions.ServiceDiscovery.Yarp" />
+	<PackageReference Include="Microsoft.Orleans.Client" />
+	<PackageReference Include="Microsoft.Orleans.Clustering.AzureStorage" />
+	<PackageReference Include="MudBlazor" />
+  </ItemGroup>
+
+  <ItemGroup>
+	<ProjectReference Include="..\..\Features\Tickets\Abstractions\Helpdesk.Tickets.Abstractions.csproj" />
+	<ProjectReference Include="..\..\Helpdesk.ServiceDefaults\Helpdesk.ServiceDefaults.csproj" />
+	<ProjectReference Include="..\Helpdesk.Web.Client\Helpdesk.Web.Client.csproj" />
+  </ItemGroup>
+
+</Project>

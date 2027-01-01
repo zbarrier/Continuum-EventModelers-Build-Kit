@@ -1,0 +1,11 @@
+@* The Ticket Queue screen: where a support agent picks the next ticket. *@
+@page "/tickets"
+
+<PageTitle>Ticket Queue</PageTitle>
+
+<MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudText Typo="Typo.h4" HtmlTag="h1">Ticket Queue</MudText>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="tickets/new" StartIcon="@Icons.Material.Filled.Add">Open Ticket</MudButton>
+</MudStack>
+
+<OpenTicketsSection />

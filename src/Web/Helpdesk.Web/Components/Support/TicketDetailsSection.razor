@@ -1,0 +1,120 @@
+@* Everything about one ticket (TicketDetails). *@
+@implements IDisposable
+@inject IClusterClient ClusterClient
+@inject ILogger<TicketDetailsSection> Logger
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" aria-label="Loading the ticket" />
+}
+else if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error">@_error</MudAlert>
+}
+else if (_details is null)
+{
+    <MudAlert Severity="Severity.Info">There is no ticket with this ID.</MudAlert>
+}
+else
+{
+    <MudPaper Class="pa-4" Elevation="1">
+        <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">@_details.Title</MudText>
+        <MudSimpleTable Dense="true" Elevation="0">
+            <tbody>
+                <tr><th scope="row">Status</th><td>@(_details.ClosedAt is null ? "Open" : "Closed")</td></tr>
+                <tr><th scope="row">Priority</th><td>@_details.Priority</td></tr>
+                <tr><th scope="row">Customer email</th><td>@_details.CustomerEmail</td></tr>
+                <tr><th scope="row">Assigned to</th><td>@(_details.AssignedTo ?? "Nobody yet")</td></tr>
+                <tr><th scope="row">Opened</th><td>@DisplayFormat.Time(_details.OpenedAt)</td></tr>
+                @if (_details.ClosedAt is { } closedAt)
+                {
+                    <tr><th scope="row">Closed</th><td>@DisplayFormat.Time(closedAt)</td></tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    </MudPaper>
+}
+
+@code {
+    private readonly CancellationTokenSource _disposed = new();
+    private TicketDetails? _details;
+    private string? _loadedId;
+    private string? _error;
+    private bool _loading = true;
+
+    [Parameter, EditorRequired]
+    public string TicketId { get; set; } = "";
+
+    /// <summary>The ticket was opened a moment ago, so the read model may not have it yet.</summary>
+    [Parameter]
+    public bool JustOpened { get; set; }
+
+    /// <summary>The ticket was loaded. Gives <see langword="null"/> when there is no such ticket.</summary>
+    [Parameter]
+    public EventCallback<TicketDetails?> Loaded { get; set; }
+
+    protected override Task OnParametersSetAsync()
+    {
+        if (_loadedId == TicketId)
+        {
+            return Task.CompletedTask;
+        }
+
+        _loadedId = TicketId;
+        _loading = true;
+        return LoadAsync(result => result.IsSuccess || !JustOpened);
+    }
+
+    /// <summary>Loads the ticket again after a command, until <paramref name="isUpToDate"/> finds the command's result in it.</summary>
+    public async Task ReloadUntilAsync(Func<TicketDetails, bool> isUpToDate)
+    {
+        await LoadAsync(result => result.IsSuccess && isUpToDate(result.Value));
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _disposed.Cancel();
+        _disposed.Dispose();
+    }
+
+    private async Task LoadAsync(Func<Result<TicketDetails>, bool> isUpToDate)
+    {
+        var ticketId = TicketId;
+        TicketDetails? details = null;
+        string? error = null;
+        try
+        {
+            var grain = ClusterClient.GetGrain<ITicketDetailsGrain>(ticketId);
+            var result = await ReadModelWait.UntilAsync(grain.GetDetailsAsync, isUpToDate, _disposed.Token);
+            if (result.IsSuccess)
+            {
+                details = result.Value;
+            }
+            else if (result.Error.Code != ErrorCodes.NotFound)
+            {
+                error = result.Error.GetFormattedMessage();
+            }
+        }
+        catch (OperationCanceledException) when (_disposed.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Ticket {TicketId} could not be loaded.", ticketId);
+            error = "The ticket could not be loaded. Try again in a moment.";
+        }
+
+        // The page moved on to another ticket while this one was loading.
+        if (ticketId != TicketId)
+        {
+            return;
+        }
+
+        _details = details;
+        _error = error;
+        _loading = false;
+        await Loaded.InvokeAsync(details);
+    }
+}

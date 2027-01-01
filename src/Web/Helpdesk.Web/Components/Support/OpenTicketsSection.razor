@@ -1,0 +1,74 @@
+@* The tickets that are not closed (OpenTickets), oldest first. *@
+@inject IClusterClient ClusterClient
+@inject ILogger<OpenTicketsSection> Logger
+
+<MudTable T="OpenTicket" ServerData="LoadAsync" RowsPerPage="10" Hover="true" Elevation="1">
+    <ToolBarContent>
+        <MudText Typo="Typo.h6">Open tickets (@_total)</MudText>
+    </ToolBarContent>
+    <HeaderContent>
+        <MudTh>Title</MudTh>
+        <MudTh>Priority</MudTh>
+        <MudTh>Assigned to</MudTh>
+        <MudTh>Opened</MudTh>
+        <MudTh />
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="Title">@context.Title</MudTd>
+        <MudTd DataLabel="Priority">@context.Priority</MudTd>
+        <MudTd DataLabel="Assigned to">@(context.AssignedTo ?? "Nobody yet")</MudTd>
+        <MudTd DataLabel="Opened">@DisplayFormat.Time(context.OpenedAt)</MudTd>
+        <MudTd Style="text-align:right">
+            <MudButton Variant="Variant.Text" Color="Color.Primary" Href="@TicketPage.Url(context.TicketId)">View</MudButton>
+        </MudTd>
+    </RowTemplate>
+    <NoRecordsContent>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error">@_error</MudAlert>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2">No open tickets</MudText>
+        }
+    </NoRecordsContent>
+    <PagerContent>
+        <MudTablePager PageSizeOptions="PageSizes" />
+    </PagerContent>
+</MudTable>
+
+@code {
+    // None may be more than OpenTicketsPage.MaxSize.
+    private static readonly int[] PageSizes = [10, 25, 50];
+
+    private int _total;
+    private string? _error;
+
+    private async Task<TableData<OpenTicket>> LoadAsync(TableState state, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await ClusterClient.GetGrain<IOpenTicketsGrain>(IOpenTicketsGrain.Key)
+                .GetTicketsAsync(state.Page * state.PageSize, state.PageSize);
+            return result.IsSuccess
+                ? Show(result.Value.Tickets, result.Value.TotalCount, null)
+                : Show([], 0, result.Error.GetFormattedMessage());
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "The open tickets could not be loaded.");
+            return Show([], 0, "The open tickets could not be loaded. Try again in a moment.");
+        }
+    }
+
+    private TableData<OpenTicket> Show(IReadOnlyList<OpenTicket> tickets, int total, string? error)
+    {
+        _error = error;
+        if (_total != total)
+        {
+            _total = total;
+            StateHasChanged();
+        }
+        return new TableData<OpenTicket> { Items = tickets, TotalItems = total };
+    }
+}

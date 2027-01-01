@@ -23,6 +23,7 @@
 	<ProjectReference Include="..\Helpdesk.API\Helpdesk.API.csproj" />
 	<ProjectReference Include="..\Helpdesk.Silo\Helpdesk.Silo.csproj" />
 	<ProjectReference Include="..\Helpdesk.Subscriptions.Worker\Helpdesk.Subscriptions.Worker.csproj" />
+	<ProjectReference Include="..\Web\Helpdesk.Web\Helpdesk.Web.csproj" />
   </ItemGroup>
 
 </Project>
