@@ -172,9 +172,9 @@ of its own. See `src/Domain.Orleans/README.md` in the Continuum repository; the 
 **Views that already exist.** When the model lists a new event as an `INBOUND` dependency of a view that is already built, add it to that view now, with a
 test. Nothing else will: the view's own slice is done. Find them by searching the other slices' `readmodels[].dependencies` for the event.
 
-## Step 7 — The endpoint, when it is asked for
+## Step 7 — The endpoint, when the slice needs one
 
-Only with **HTTP endpoints** or handover on: conventions, section 8. A command that creates the aggregate creates its ID in the
+Conventions, section 8, says whether it does. With the setting `browserClient`, most slices don't. A command that creates the aggregate creates its ID in the
 endpoint and returns it, as `OpenTicket` does, unless the request already has the ID.
 
 ## Quality gate
@@ -190,8 +190,8 @@ field and each specification is in the code, and nothing else is.
 
 ## UI Contract
 
-**Only when handover is on** (the task's `Handover: on` line, else `"handover": true` in `.eventmodelers/config.json`; with it off, skip this section): once the command endpoint is built, invoke the `ui-contract` skill (write contract, `POST`): it publishes the contract
+**Only when handover is on** (the task's `Handover: on` line, else `"handover": true` in `.eventmodelers/config.json`; with it off, skip this section): once the checks pass, invoke the `ui-contract` skill (write contract): it publishes the contract
 as the `## UI Contract` section of the slice's feedback-lane markdown node, which the slice export then carries in `slice.json` `notes[]`. Do not restate the format here — the skill owns it.
 
-**Source for this stack:** the OpenAPI document of `Helpdesk.API`. `references/ui-contract-from-openapi.md` says how to get it and
-how to turn one operation into the contract.
+**Source for this stack:** the grain interface, plus the OpenAPI document of `Helpdesk.API` when the slice has an endpoint.
+`references/ui-contract-from-openapi.md` says how to turn both into the contract.

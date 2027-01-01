@@ -1,12 +1,15 @@
 ---
 name: ui-contract
-description: When handover is on (`run --handover`), publish the slice's UI contract — the OpenAPI operation of its endpoint (read = GET, write/state-change = POST) — as its own `## UI Contract` section in the slice's MARKDOWN node in the feedback lane, which the slice export carries in `slice.json` `notes[]` — so the UI build kit finds the contract in one lookup instead of parsing the whole note. Called by every build-state-view / build-state-change skill after the endpoint is built. A build kit can override it by shipping its own `ui-contract` skill.
+description: When handover is on (`run --handover`), publish the slice's UI contract - the grain method that the slice built and, only when it has an HTTP endpoint, the endpoint's OpenAPI operation - as its own `## UI Contract` section in the slice's MARKDOWN node in the feedback lane, which the slice export carries in `slice.json` `notes[]`, so the UI build kit finds the contract in one lookup. Called by build-state-view and build-state-change after the slice is built.
 ---
 
 # UI Contract
 
 The UI build kit builds the frontend against what the backend slice **actually exposes**. This skill
-records that as a contract — the endpoint's **OpenAPI operation**, one per slice, in a fixed, machine-findable place.
+records that as a contract, one per slice, in a fixed, machine-findable place. It has two parts:
+
+- **The grain**, always. Pages that run on the server call it directly.
+- **The endpoint**'s OpenAPI operation, only when the slice has one. Pages that run in the browser call it.
 
 > Invoke `connect` first if not already connected (`BOARD_ID`). Prefer `mcp__eventmodelers__*` tools;
 > the REST equivalents are in `learn-eventmodelers-api`.
@@ -20,19 +23,24 @@ records that as a contract — the endpoint's **OpenAPI operation**, one per sli
 
 **Only when handover is on** — the task request's `Handover: on|off` line (authoritative; the runner resolves `run --handover` over the project setting), else `"handover": true` in `.eventmodelers/config.json`. With handover **off/unset**, do nothing: publish no contract, write no `## UI Contract` section, and finish the slice as `Done` (Step 4). The contract exists only for the UI kit that picks up `Waiting` slices.
 
-At the end of building a slice, **after** the endpoint exists (so the contract describes the real
-route, not the plan), before the final commit:
+At the end of building a slice, **after** the grain method and the endpoint, if any, exist (so the contract describes what was
+built, not the plan), before the final commit:
 
 | Slice type | Contract kind |
 |---|---|
-| `STATE_VIEW` (READMODEL) | **read** — `GET` |
-| `STATE_CHANGE` (COMMAND) | **write** — `POST` (a state change) |
+| `STATE_VIEW` (READMODEL) | **read** — the query grain; `GET` if it has an endpoint |
+| `STATE_CHANGE` (COMMAND) | **write** — the grain method of the command; `POST` if it has an endpoint |
 | `AUTOMATION` | none — no UI counterpart, skip |
 
-## Step 1 — Derive the OpenAPI operation from the built endpoint
+## Step 1 — Derive the contract from the code
 
-Never copy from the plan — the contract describes what was built. The contract **is** the endpoint's
-OpenAPI 3 operation (one path, one verb) — no second, hand-made shape.
+Never copy from the plan — the contract describes what was built.
+
+**The grain part.** Read the interface in `Abstractions` and the grain's rules, and fill in the fields that
+`.claude/skills/build-state-change/references/ui-contract-from-openapi.md` lists.
+
+**The endpoint part.** Skip it when the slice has no endpoint; the app then doesn't have to run. Otherwise it **is** the endpoint's OpenAPI 3 operation
+(one path, one verb) — no second, hand-made shape:
 
 1. **Use the source the stack names.** For this stack it is the OpenAPI document that `src/Helpdesk.API` generates. Take the
    operation from it as
@@ -43,9 +51,10 @@ OpenAPI 3 operation (one path, one verb) — no second, hand-made shape.
 3. **Trim to what a UI needs**: drop `tags`, internal notes and anything about storage or auth plumbing
    (keep `security` if set). Keep `summary`, `description`, parameter/field `example`s and the response
    descriptions — they carry the business meaning of each error status.
-4. **Cross-check against `slice.json`**: the request-body / response property names must equal the
-   command's / read model's `fields[]` (path parameters such as the generated id excepted). A mismatch
-   is an implementation bug — fix the code, don't publish a contract that disagrees with `slice.json`.
+
+**Both parts**: cross-check against `slice.json`. The property names of the command or request body, and of the response, must equal the
+command's / read model's `fields[]` (the ID in the grain's key or the path excepted). A mismatch is an implementation bug — fix the code, don't
+publish a contract that disagrees with `slice.json`.
 
 ## Step 2 — Write the `## UI Contract` section into the slice's MARKDOWN node
 
@@ -67,10 +76,17 @@ OpenAPI 3 operation (one path, one verb) — no second, hand-made shape.
 ````markdown
 ## UI Contract
 
-**READ** `GET /api/customers/{customerId}/reservation` — <one-line purpose>
+**READ** `ITicketDetailsGrain.GetDetailsAsync` — <one-line purpose>
+
+```yaml grain-contract
+interface: Helpdesk.Tickets.Abstractions.ReadModels.ITicketDetailsGrain
+...
+```
+
+**Endpoint** `GET /tickets/{ticketId}`
 
 ```yaml ui-contract
-/api/customers/{customerId}/reservation:
+/tickets/{ticketId}:
   get:
     summary: ...
     parameters: [...]
@@ -78,18 +94,18 @@ OpenAPI 3 operation (one path, one verb) — no second, hand-made shape.
 ```
 ````
 
-`**READ**` for a `GET`, `**WRITE**` for a `POST`.
+`**READ**` for a view, `**WRITE**` for a command. Without an endpoint, write the line `**Endpoint** none` and leave out the `ui-contract` block.
 
 **Formatting is part of the contract.** The note renders as Markdown, so `meta.description` must contain
 *real* line breaks — build the string with actual newlines (a multi-line string, or `\n` that the JSON
 parser turns into a newline), never a single line and never a literal backslash-`n` in the stored text.
-Blank line after the heading, blank line before and after the fenced block, the opening ```` ```yaml ui-contract ````
+Blank line after the heading, blank line before and after the fenced block, the opening line of each block
 and the closing ```` ``` ```` each on their own line, and the YAML keeps its indentation (2 spaces). After
 the write, read the node back once (`get_node`) and check that `description` has multiple lines and no
 literal `\n`; if it is flat, rewrite it before moving on.
 
-The fenced block whose info string is `ui-contract` is the single source: the operation alone, keyed by its path — no `openapi:`/`info:`/`servers:`
-wrapper, no restated table.
+The fenced blocks are the single source, with no restated table. `grain-contract` has the grain. `ui-contract` has the operation alone, keyed by its path — no
+`openapi:`/`info:`/`servers:` wrapper.
 
 ## Step 3 — Nothing else to write
 
@@ -118,12 +134,13 @@ runner resolves `run --handover` over the project setting), else `"handover": tr
 
 1. In the slice's `slice.json`, take the `notes[]` entry that contains a `## UI Contract` heading.
    Ignore every other entry.
-2. In that entry, take the fenced block whose info string is `ui-contract` (```` ```yaml ui-contract ````)
-   and parse just that YAML — an OpenAPI operation keyed by its path: request = path/verb +
-   `parameters` + `requestBody`, success = the 2xx `responses` entry, errors = every non-2xx entry.
-   Ignore the rest of the note.
-3. No such entry → the backend slice isn't built yet, or the slice wasn't re-fetched since; re-fetch
-   once, and if still absent build against `slice.json` and note the assumption.
+2. **A page on the server**: take the fenced block whose info string is `grain-contract`. It names the interface, key, method, response and errors.
+3. **A page in the browser** (screen tagged `browserClient`): take the block whose info string is `ui-contract` — an OpenAPI operation keyed by its
+   path: request = path/verb + `parameters` + `requestBody`, success = the 2xx `responses` entry, errors = every non-2xx entry.
+   No such block → the slice has no endpoint, and the page can't be built.
+4. Ignore the rest of the note.
+5. No such entry → the backend slice isn't built yet, or the slice wasn't re-fetched since. Re-fetch once. If it is still absent, the UI build kit's
+   `reading-the-slice.md` says what to do.
 
 ## Re-running
 

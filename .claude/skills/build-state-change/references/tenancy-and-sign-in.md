@@ -112,6 +112,17 @@ app.Use(async (context, next) =>     // passes the user on to the grains
   tokens as secret parameters, so they are in the dashboard. Text the AppHost writes to the console may not show with `dotnet run`. Never put a key
   in a settings file, and refuse `SigningKeys` outside development.
 
+### The web app (`src/Web`)
+
+**This part wasn't tried.** Skip it when the app has no web pages. Until it is done, the web app can't call grains that need a user.
+
+- `Helpdesk.Web` is an Orleans client as well, so the Silo trusts it. Sign users in with a cookie and an identity provider. `GetRDone.Web/Program.cs` in
+  Continuum's `samples/GetRDone` shows that, with `AddOrleansIdentity()` from `ManagedCode.Orleans.Identity.Client` to pass the user on.
+- A server page lives in a connection that lasts longer than a request. Check that a grain call from a click, not only from loading the page, arrives
+  with the right user. Also check two users at the same time, and signing out.
+- Browser pages call `/api` with the cookie, and the API expects a token. The forwarder in `Program.cs` has to add the user's token to the request.
+- A cookie is sent by other sites' forms too, so protect `/api` against cross-site requests.
+
 ## 5. Change the Tickets domain
 
 It is the worked example, so change it first, by the rules in sections 9 and 10. Slices then copy it.

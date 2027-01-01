@@ -15,7 +15,7 @@ The settings block at the top of `.build-kit/CLAUDE.md` decides what gets genera
 | Tenancy | `on`: follow section 9 |
 | Identity | `on`: follow section 10 |
 | Read-model store | Which store a list view is built in. Build only that one, even though the Tickets example shows both |
-| HTTP endpoints | `on`, or handover is on: every slice a UI uses also gets an endpoint (section 8) |
+| HTTP endpoints | `browserClient`: only slices with a screen tagged `browserClient` get an endpoint. `on`: every state change and state view. `off`: none (section 8) |
 | State machine | Use one only when the model shows a lifecycle status, such as Open, Assigned, Closed |
 
 The same file has the **domains and aggregates** table. Boards usually export `"aggregate": "default"`, so the table is
@@ -163,8 +163,20 @@ Keep the Tickets domain until your app has a slice of each type of its own, beca
 
 ## 8. HTTP endpoints
 
-Build one when the settings or handover ask for it. `src/Helpdesk.API/Tickets/TicketEndpoints.cs` shows a command, a list
-and a single item.
+`src/Helpdesk.API/Tickets/TicketEndpoints.cs` shows a command, a list and a single item.
+
+**Does this slice need one?** The setting decides, not handover:
+
+- `on`: yes, for every state change and state view.
+- `off`: no. If a screen has the tag `browserClient`, say so with `npx @eventmodelers/cli info "..." --kind limitation`.
+- `browserClient`: only if a screen that uses the command or read model has that tag. Check them all:
+  1. The slice's own `screens[]`. `tags` holds texts or objects with a name; ignore upper and lower case.
+  2. Screens of **other** slices: a command's `INBOUND` and a read model's `OUTBOUND` dependencies with `elementType: "SCREEN"`. Look each one up by its
+     `id` in the `screens[]` of the other slices, or with `get_node` when no slice has it.
+  3. When there are no tags at all: a UI prompt (`codeGen.uiPrompts`) that says `browserClient` counts as the tag.
+
+An endpoint that exists stays when its tag is removed. Mention it, because something else may use it.
+
 
 - One endpoint calls one grain method. Rules stay in the grain.
 - A state change is a `POST`, a state view is a `GET`.

@@ -109,7 +109,7 @@ A processor that reads nothing is started by another system: a message, a webhoo
 thing with an event of another system. Read `description` and `notes` for how it arrives.
 
 - If they name a source (a queue, a timer), build that. For a schedule, use an Orleans reminder.
-- If they don't, build one HTTP endpoint (conventions, section 8), **even when HTTP endpoints are off**, because nothing else could start the
+- If they don't, build one HTTP endpoint (conventions, section 8), **whatever the HTTP endpoints setting is**, because nothing else could start the
   command. It runs the command inside `CurrentUser.RunAsAutomationAsync`. Record the assumption as an `info`.
 - Keep the other system's names and formats in the endpoint. The command and its event use the model's words.
 - The endpoint has no sign-in. Say in its comment and in the `info` that it needs protection before it is published.

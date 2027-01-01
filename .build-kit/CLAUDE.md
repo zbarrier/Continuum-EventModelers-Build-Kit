@@ -12,15 +12,20 @@ Change these to fit your app. The build skills read them.
 Tenancy:           off        (off | on)
 Identity:          off        (off | on)
 Read-model store:  Postgres   (Postgres | RavenDB)
-HTTP endpoints:    off        (off | on)
+HTTP endpoints:    browserClient  (off | browserClient | on)
 State machine:     only when the model shows a lifecycle status
 ```
 
 - **Read-model store** decides where generated list views are stored. Keep `ReadModels:Store` in
   `src/Helpdesk.AppHost/appsettings.json` the same, because that decides which database the app runs with. List views exist only in the store
   they were built for, so choose before you build the first one.
-- **HTTP endpoints** decides whether a slice gets an endpoint in `src/Helpdesk.API`. A Blazor Server app can call the grains itself and doesn't
-  need them; Blazor WebAssembly and other browser or mobile apps do. With handover on, every slice a UI uses gets one anyway.
+- **HTTP endpoints** decides which slices get an endpoint in `src/Helpdesk.API`. The pages in `src/Web/Helpdesk.Web` run on the server and call the
+  grains themselves, so they need none.
+  - `browserClient`: only slices whose screen has the tag `browserClient` on the board, because that page runs in the browser.
+  - `on`: every state change and state view. Choose it when other apps call the API, such as a mobile app.
+  - `off`: none. Screens tagged `browserClient` then can't be built.
+
+  The setting decides with handover on, too. Translations started by another system get an endpoint with every setting.
 - **Tenancy** and **Identity** (sign-in) aren't in the starter. Before the first real event is stored, add them as a task of their own by following
   `.claude/skills/build-state-change/references/tenancy-and-sign-in.md`, and only then set them to `on`. Tenancy needs Identity.
 
@@ -35,7 +40,7 @@ one is missing, and changing an aggregate later means moving events.
 
 ## File Structure Constraints
 
-- **Strict Path Limitation**: stay inside `src/Features/<Domain>/` and `tests/Features/<Domain>/` of the slice's domain, plus the places where a slice registers itself: `Program.cs` and `appsettings.json` of `src/Helpdesk.Silo` and `src/Helpdesk.Subscriptions.Worker`, `src/Helpdesk.Subscriptions.Worker/<Domain>/`, and `src/Helpdesk.API` when an endpoint is asked for. A slice that needs a new project (a new domain, or a domain's first list view or automation) also changes `Helpdesk.slnx` and the project references.
+- **Strict Path Limitation**: stay inside `src/Features/<Domain>/` and `tests/Features/<Domain>/` of the slice's domain, plus the places where a slice registers itself: `Program.cs` and `appsettings.json` of `src/Helpdesk.Silo` and `src/Helpdesk.Subscriptions.Worker`, `src/Helpdesk.Subscriptions.Worker/<Domain>/`, and `src/Helpdesk.API` when the slice needs an endpoint. `src/Web` and `tests/Web` belong to the UI build kit; change them only when the build breaks because a grain changed. A slice that needs a new project (a new domain, or a domain's first list view or automation) also changes `Helpdesk.slnx` and the project references.
 - **Slice Organization**: a domain is a feature folder, and inside it each slice has its own file per layer. Commands of one aggregate share one grain, split over partial classes.
 
 ## Code Standards
@@ -71,13 +76,14 @@ When asked to build a slice, always follow this flow:
 1. Read the slice definition from `.build-kit/.slices/<context>/<slicename>/slice.json`.
    **If `slice.json` is missing, or has no `commands`, `events`, `readmodels`, `screens` or `processors` (only id/title/status/sliceType/contextName), it is a summary stub, not an empty slice — never conclude "nothing to build" from it.** Run `/load-slice` with the slice's `sliceId` to pull the full definition from the board and re-read `slice.json`. Only a slice that is still empty after that full fetch is genuinely empty.
 2. Determine the slice type. Take the first that fits:
+   - **Screen only** — `screens` is non-empty and everything else is empty. It is a layout for the UI build kit, so there is nothing to build here. Finish with `Waiting` when handover is on, else with `Done`
    - **Translation** — `sliceType === "TRANSLATION"` → read `description` and `notes` from slice.json for hints; default to `/build-automation` if nothing else is specified
    - **Automation** — `processors` array is non-empty → invoke `/build-automation`
    - **State-view** — `sliceType === "STATE_VIEW"`, or `readmodels` is non-empty and `commands` is empty → invoke `/build-state-view`
    - **State-change** — `commands` is non-empty → invoke `/build-state-change`
    - **Events only** — only `events` is non-empty. The event is built by the slice of the command that records it (its `INBOUND` dependency), so this slice has nothing to build of its own. If the event exists in code with every field, run its tests and finish. If its command isn't built yet, or no command records it, say so with `npx @eventmodelers/cli info "..." --kind limitation` and use `/request-feedback`
 3. Invoke the matching skill and follow its instructions completely. Do not deviate.
-4. **Baseline gate**: before you change any code in step 3, run `npx @eventmodelers/cli build-baseline check --scope backend` and act only on its verdict — `UNCHANGED` means nothing on the board changed since the last recorded build: do not rebuild, just run the slice's tests and finish; `NO_BASELINE`/`UNKNOWN` mean one full field-by-field diff of slice.json against the code; `CHANGED` lists exactly which elements changed, were added or removed — diff and fix only those. After the checks pass and before committing, run `build-baseline record --scope backend`. A screen or UI prompt change never triggers a backend build.
+4. **Baseline gate**: before you change any code in step 3, run `npx @eventmodelers/cli build-baseline check --scope backend` and act only on its verdict — `UNCHANGED` means nothing on the board changed since the last recorded build: do not rebuild, just run the slice's tests and finish; `NO_BASELINE`/`UNKNOWN` mean one full field-by-field diff of slice.json against the code; `CHANGED` lists exactly which elements changed, were added or removed — diff and fix only those. After the checks pass and before committing, run `build-baseline record --scope backend`. A screen or UI prompt change never triggers a backend build, with one exception: if the slice needs an endpoint (conventions, section 8) and has none, build it, whatever the verdict. That happens when a screen gets the tag `browserClient` later. With handover on, publish the UI contract again when it is missing or no longer fits.
 5. **Verify against slice.json**: After the skill completes, check that every command field, event field, and specification in slice.json appears in the implementation. No invented fields — if it is not in slice.json, it must not be in the code. This applies even when the slice was previously `Done` and reappears as `Planned` — never dismiss a mismatch as "already implemented" or harmless drift; diff slice.json against the code field by field and update the code to match every change.
 6. Run quality checks: `dotnet build Helpdesk.slnx --nologo -v q`, then the slice's tests only, with the filters in the skill's **Quality gate**: `dotnet test --solution Helpdesk.slnx --no-build --filter-class '*.<Name>Tests'`, where the name is that of the command, view or processor. List view tests need Docker.
 7. If checks pass, commit with `feat: [Slice Name]` and set slice status to `Done`. For STATE_VIEW/STATE_CHANGE slices when `handover` is enabled the status to set is `Waiting`, not `Done` — see the `ui-contract` skill, Step 4.
@@ -99,7 +105,7 @@ src/Features/Tickets/
   Grains/ReadModels/OpenTicketsGrain.cs                      query grain
   Automations/AssignOnCallAgent/TicketAssignerGrain.cs       reacts to Ticket Opened
 src/Helpdesk.Subscriptions.Worker/Tickets/OpenTicketsProjectionSubscription.cs
-src/Helpdesk.API/Tickets/TicketEndpoints.cs                  only when endpoints are asked for
+src/Helpdesk.API/Tickets/TicketEndpoints.cs                  only when the slice needs an endpoint
 tests/Features/Tickets/
   TicketAggregate/AssignTicketTests.cs
   ReadModels/OpenTicketsProjectionTests.cs, OpenTicketsGrainTests.cs
@@ -109,5 +115,5 @@ tests/Features/Tickets/
 ## UI Contract
 
 `build-state-view` and `build-state-change` end by invoking the shared `ui-contract` skill when handover is on (publishes the
-slice's read/write contract for the UI build kit; skipped with handover off). It is taken from the OpenAPI document of
-`src/Helpdesk.API`; see `.claude/skills/build-state-change/references/ui-contract-from-openapi.md`.
+slice's contract for the UI build kit in `src/Web`; skipped with handover off). The contract describes the grain and, when the slice has an
+endpoint, also its OpenAPI operation; see `.claude/skills/build-state-change/references/ui-contract-from-openapi.md`.

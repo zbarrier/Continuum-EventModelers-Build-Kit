@@ -1,0 +1,4 @@
+{
+  "pickupStatus": "Waiting",
+  "extraPaths": ["../../tests/Web"]
+}

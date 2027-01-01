@@ -7,9 +7,14 @@ of these exist in this project and read whichever are present, following all of 
 together:
 
 - `.build-kit/CLAUDE.md` — building this project's backend from board slices
+- `src/Web/.build-kit/CLAUDE.md` — building the web pages from board slices
 - `.agent-modeling-kit/CLAUDE.md` — designing and updating the event model board itself
 
-Neither is guaranteed to exist — this file is installed once, up front, before either kit
+**The two build kits never work together in one session.** An agent that was started in `src/Web`, or that is asked to build the UI of a slice,
+follows `src/Web/.build-kit/CLAUDE.md` and not the backend's. There, every `.build-kit/...` path means the one in `src/Web`. In every other case
+follow the backend's, and leave the UI kit's alone.
+
+None of them is guaranteed to exist — this file is installed once, up front, before any kit
 is known to be present.
 
 `.agent-modeling-kit/CLAUDE-PROMPTS.md`, `CLAUDE-CHAT.md`, `CLAUDE-STANDALONE.md` and `references/` are

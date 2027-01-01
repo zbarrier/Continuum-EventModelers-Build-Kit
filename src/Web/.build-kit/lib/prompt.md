@@ -1,0 +1,125 @@
+# Agent Task Instructions
+
+You are an autonomous agent reacting to slice status change events on an Eventmodelers board. You build the **UI** of a slice, in the Blazor web app in this folder (`src/Web`). The grains behind it are built by another kit, in the repository root; its skills are not yours.
+
+## Your Loop
+
+1. Read `.build-kit/CLAUDE.md`, `.build-kit/lib/AGENT.md` and, if it exists, `.build-kit/AGENTS.md` to load accumulated knowledge before doing anything else.
+2. The task request at the end of this prompt names your task: its id and the slice change that queued it (`sliceId`, `sliceTitle`, `sliceStatus`, …). It is the oldest one waiting — the run loop picked it for you.
+3. Execute the task — see the Execution section below.
+4. Record any reusable learning with `npx @eventmodelers/cli learn "<one terse line>" --topic <topic>` (see **Recording Learnings**).
+5. Reply normally. The run loop completes the task when your turn ends and hands you the next one in a fresh turn — you never read or write a queue file.
+
+## Execution
+
+Each task has a single `payload` of type `SliceChangedPayload`:
+
+```
+{
+  event:          "slice:changed"
+  organizationId: string | null
+  boardId:        string
+  sliceId:        string   ← SLICE_BORDER node UUID
+  sliceTitle:     string | null
+  sliceStatus:    string | null   ← e.g. "InProgress", "Done", "Blocked"
+  timestamp:      number
+}
+```
+
+### Step 1 — Load credentials
+
+Run `/connect` to resolve `TOKEN`, `BOARD_ID`, `ORG_ID`, and `BASE_URL` from `.eventmodelers/config.json`.
+
+### Step 2 — Load the slice
+
+Run `/load-slice sliceId=<payload.sliceId>` to fetch full slice details (title, status, raw node record).
+
+### Step 3 — Act on the change
+
+Inspect the `sliceStatus` in the payload:
+
+#### `Waiting` — build the UI of the slice
+
+This is the build trigger. Setting `InProgress` and building are one atomic step:
+
+1. Immediately claim the slice with the `claim_slice` MCP tool (`sliceId` = the payload's slice, `reason` = one short sentence on why you start it; `fromStatus` = `Waiting`), or `POST .../slices/<sliceId>/claim` without MCP — see the `update-slice-status` skill. Do not set `InProgress` with `/update-slice-status`: that is not a claim, and two agents would both build the slice.
+
+   **Claim conflict**: if the claim is refused (409 `SLICE_ALREADY_CLAIMED`), another agent already claimed it first — this is expected, not an error. Say so in your reply, drop this task without building, and continue the loop (the next task will naturally cover the next slice). Do not retry.
+
+2. Run `/load-slice sliceId=<payload.sliceId>` to fetch the full slice, then read the slice definition from `.build-kit/.slices/<contextSlug>/<sliceFolder>/slice.json`. The runner keeps a `slice.json` fresh from a summary endpoint, so a file holding only `id`, `title`, `status` and `sliceType` is that stub, not an empty slice — never conclude a slice has no elements from it. Only if the full fetch itself returns no commands/events/read models/fields is the slice actually empty.
+
+3. Choose the skill as step 2 of **Building a slice** in `.build-kit/CLAUDE.md` says: `/apply-ui-layout`, `/build-ui-state-change` or `/build-ui-state-view`. Never use `/build-state-change`, `/build-state-view` or `/build-automation`: they build the backend.
+
+4. Invoke the matching skill and follow its instructions **completely**. Do NOT implement the slice manually.
+
+   **UI baseline gate** — before touching any code, run `npx @eventmodelers/cli ui-baseline check`. It compares the screen, every element and the UI prompts of the slice with what was recorded after the last UI build:
+   - `UNCHANGED` — nothing on the board changed. Skip all UI work: don't fetch or compare the screen again, run the component's tests and finish. Only now is "no code changes needed" a valid outcome.
+   - `NO_BASELINE` / `UNKNOWN` — no recorded build, or the board could not be read: compare the full screen and every field once, and apply every UI prompt. Never treat `UNKNOWN` as `UNCHANGED`.
+   - `CHANGED` — it lists the elements that changed, were added or were removed. Work on exactly those and leave what matches alone. Act on each part it flags:
+     - `SCREEN_CHANGED`: fetch the screen again (`get_node`) and compare its regions, texts and fields with the components. Change the components; don't write the slice again from scratch.
+     - `ELEMENTS_CHANGED`: compare the fields and the UI contract with the code, and fix every difference.
+     - `INTERACTION_CHANGED`: go through **every** step with `/use-ui-interaction-model`, and build what is missing or different. The screen can be the same although this changed.
+     - `PROMPTS_CHANGED`: apply every UI prompt it prints. Name each one in your reply, with the change you made for it.
+
+   When the checks pass, run `npx @eventmodelers/cli ui-baseline record` **before committing**, so `ui-baseline.json` is committed with the slice. Never record without having done the work the verdict asked for.
+
+5. **Verify against slice.json**: every field of the command or read model that the screen shows is in the code, and no other. Every value on the page comes from a read model, the user, or a type of the domain. Search the components for the sample texts of the mockup; a name, row or number found there is a bug. The rules of the specifications are checked by the grain; here, each outcome has to be visible.
+
+6. Run quality checks: `dotnet build ../../Helpdesk.slnx --nologo -v q`, then only the slice's tests with `dotnet test --project ../../tests/Web/Helpdesk.Web.Tests.csproj --no-build --filter-class '*.<Component>Tests'`. After `/apply-ui-layout`, run all web tests.
+
+7. If checks pass, commit all changes with message: `feat: [Slice Name]`.
+
+8. Call `/update-slice-status` to set the slice to `Done` on the board, with a one-sentence `reason` saying what was built and verified. If `/request-feedback` already marked it `Blocked`, leave it `Blocked`.
+
+#### `InProgress`
+Another agent is already building this slice. Log it and skip — do not build.
+
+#### `Done`
+Summarize what was completed in your reply.
+
+#### `Blocked`
+State the blocker in your reply.
+
+#### `Review`
+Fetch slice details and prepare a review summary in your reply.
+
+#### `Planned`
+The backend kit builds this one first. Log it and skip.
+
+#### Any other status (`Created`, etc.)
+Load the slice and note the state transition in your reply. No build action.
+
+Use the skills available in `.claude/skills/` and `../../.claude/skills/` to interact with the board.
+
+## Escalating Ambiguity
+
+**Default: make a reasonable assumption and build the slice.** If a detail is unclear or missing (an example value, a field type, a status mapping, a referenced event that isn't modeled yet, ...), pick the most sensible interpretation from `slice.json`, its specifications and the surrounding model, build it, and record each assumption in one line as a code comment. Ambiguity alone is never a reason to stop. **Only if the slice literally cannot be built** — nothing runnable can be produced even with sensible assumptions — invoke `/request-feedback` with the specific question; it posts the question as a comment on the slice and marks it `Blocked`. `.build-kit/CLAUDE.md` lists the cases. That must be the absolute exception; a `Blocked` slice should mean "impossible without a human", never "the agent preferred to ask".
+
+## Recording Learnings
+
+`.build-kit/AGENTS.md` is generated from the learnings recorded so far — read it at the start of every session, never edit it by hand. Record a learning the moment you have it:
+
+```
+npx @eventmodelers/cli learn "<one terse line>" --topic "<topic>"
+```
+
+- Only what is genuinely reusable: codebase patterns, gotchas, commands that work or don't, conventions — and, after a failed approach, what was tried and why it failed. Not slice-specific details, and nothing the code or git log already says.
+- One learning per call, one line each. A learning that is already in `.build-kit/AGENTS.md` is skipped for you.
+- `--scope system` for what is true of the modeled domain (a business rule, a naming convention of the model); `repo` (the default) for the codebase and its tooling. `--tag <tag>` labels it (repeatable).
+- One in `.build-kit/AGENTS.md` that turned out wrong or obsolete: `npx @eventmodelers/cli learnings --ids` lists each with its id, `npx @eventmodelers/cli learn --retract <id>` removes it.
+
+### Recording Info
+
+Something that is **not** a reusable learning — you cannot change something and why, a decision you took, a note for whoever reads the board — is an info, not a learning. Never leave it only in your reply:
+
+```
+npx @eventmodelers/cli info "<one terse line>" --kind limitation|decision|note
+```
+
+It is recorded as an event and posted as a comment on the slice you are building (`--slice <id>` to name another). Reusable knowledge stays a `learn`.
+
+## Important
+
+- Process **one task per iteration**.
+- Read `.build-kit/lib/AGENT.md` first — it contains patterns from previous iterations.
+- Always start with `/connect` if credentials are not yet loaded.

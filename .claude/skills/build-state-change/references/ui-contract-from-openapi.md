@@ -1,7 +1,44 @@
-# UI contract from the API's OpenAPI document
+# UI contract from the grain and the OpenAPI document
 
-`Helpdesk.API` generates an OpenAPI 3 document from its endpoints. The `ui-contract` skill publishes one operation of it.
-Take the operation from the document; don't write it by hand.
+The `ui-contract` skill publishes the grain part for every slice, and one operation of the OpenAPI document for a slice with an endpoint. Skip everything
+about the document when the slice has no endpoint.
+
+## The grain part
+
+Write it from the code: the interface and its records in `Abstractions`, and the errors from the rules in the grain.
+
+A command:
+
+```yaml grain-contract
+interface: Helpdesk.Tickets.Abstractions.TicketAggregate.ITicketGrain
+key: TicketId.Format(ticketId)
+method: CloseTicketAsync(CloseTicketCommand command)
+command: no properties
+response: nothing the UI needs
+errors:
+  - NotFound: The ticket was not found.
+  - FailedPrecondition: The ticket is already closed.
+```
+
+A view:
+
+```yaml grain-contract
+interface: Helpdesk.Tickets.Abstractions.ReadModels.IOpenTicketsGrain
+key: IOpenTicketsGrain.Key
+method: GetTicketsAsync(int skip, int take)
+parameters:
+  take: 1 to 100
+response:
+  tickets: list of ticketId, title, priority, assignedTo (optional), openedAt
+  totalCount: int
+errors:
+  - InvalidArg: skip or take is out of range.
+freshness: follows its events with a short delay
+```
+
+- `key` says what the caller passes to `GetGrain`. For a command that creates something, add `created by the caller`.
+- List a command's properties with their types under `command`, and say which are optional or have fixed options.
+- List every error the method returns, with its text. For invalid values of a command, write `Validation` and the properties that can be invalid.
 
 ## Get the document
 

@@ -49,6 +49,7 @@ This is the build trigger. Setting `InProgress` and building are one atomic step
 2. Run `/load-slice sliceId=<payload.sliceId>` to fetch the full slice, then read the slice definition from `.build-kit/.slices/<contextSlug>/<sliceFolder>/slice.json`. The runner keeps a `slice.json` fresh from a summary endpoint, so a file holding only `id`, `title`, `status` and `sliceType` is that stub, not an empty slice — never conclude a slice has no elements from it. Only if the full fetch itself returns no commands/events/read models/fields is the slice actually empty.
 
 3. Determine the **slice type** from the slice.json. Take the first that fits:
+   - **Screen only** — only `screens` is non-empty → nothing to build here; follow the **Screen only** rule in `.build-kit/CLAUDE.md`
    - **Translation** — `sliceType === "TRANSLATION"` → read `description` and `notes` from slice.json for hints; default to `/build-automation` if nothing else is specified
    - **Automation** — `processors` array is non-empty → invoke `/build-automation`
    - **State-view** — `sliceType === "STATE_VIEW"`, or `readmodels` is non-empty and `commands` is empty → invoke `/build-state-view`
@@ -69,7 +70,7 @@ This is the build trigger. Setting `InProgress` and building are one atomic step
 
    When the checks pass, run `npx @eventmodelers/cli build-baseline record --scope backend` **before
    committing**, so `ui-baseline.json` is committed with the slice. Never record without having done the
-   work the verdict asked for. Screens and UI prompts are not this kit's business and never trigger a build.
+   work the verdict asked for. Screens and UI prompts are not this kit's business and never trigger a build. The one exception: a slice that needs an endpoint and has none, because its screen was tagged `browserClient` later (conventions, section 8), gets it with every verdict.
 
 5. **Verify against slice.json**: cross-check the implementation — every command field, event field, and specification in slice.json must appear in the code. No invented fields — if it is not in slice.json, it must not be in the code.
 

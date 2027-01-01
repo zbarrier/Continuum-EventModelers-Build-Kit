@@ -167,9 +167,9 @@ One test per specification: its `given` events go in, and the view must equal it
 
 List views are tested on a real database in a container, for the store in the settings only.
 
-## Step 6 — The endpoint, when it is asked for
+## Step 6 — The endpoint, when the slice needs one
 
-Only with **HTTP endpoints** or handover on: conventions, section 8. It is a `GET`: `/things/{id}` for a per-key view, `/things?skip=&take=` for a list.
+Conventions, section 8, says whether it does. With the setting `browserClient`, most slices don't. It is a `GET`: `/things/{id}` for a per-key view, `/things?skip=&take=` for a list.
 
 ## Quality gate
 
@@ -184,8 +184,8 @@ read model field, each event that feeds it and each specification is in the code
 
 ## UI Contract
 
-**Only when handover is on** (the task's `Handover: on` line, else `"handover": true` in `.eventmodelers/config.json`; with it off, skip this section): once the read endpoint is built, invoke the `ui-contract` skill (read contract, `GET`): it publishes the contract
+**Only when handover is on** (the task's `Handover: on` line, else `"handover": true` in `.eventmodelers/config.json`; with it off, skip this section): once the checks pass, invoke the `ui-contract` skill (read contract): it publishes the contract
 as the `## UI Contract` section of the slice's feedback-lane markdown node, which the slice export then carries in `slice.json` `notes[]`. Do not restate the format here — the skill owns it.
 
-**Source for this stack:** the OpenAPI document of `Helpdesk.API`. `../build-state-change/references/ui-contract-from-openapi.md`
-says how to get it and how to turn one operation into the contract.
+**Source for this stack:** the grain interface, plus the OpenAPI document of `Helpdesk.API` when the slice has an endpoint.
+`../build-state-change/references/ui-contract-from-openapi.md` says how to turn both into the contract.
