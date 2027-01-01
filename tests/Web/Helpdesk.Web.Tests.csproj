@@ -1,9 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
-  <!-- The web app's component tests. Fakes stand in for the grains and the API, so nothing else has to run. -->
+  <!--
+	The component tests of both web projects. Fakes stand in for the grains and the API, so nothing else has to run. The browser
+	pages' components run here in .NET too, not in a browser.
+  -->
 
   <PropertyGroup>
 	<OutputType>Exe</OutputType>
+	<RootNamespace>Helpdesk.Web.Tests</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
@@ -15,7 +19,8 @@
   </ItemGroup>
 
   <ItemGroup>
-	<ProjectReference Include="..\Helpdesk.Web\Helpdesk.Web.csproj" />
+	<ProjectReference Include="..\..\src\Web\Helpdesk.Web.Client\Helpdesk.Web.Client.csproj" />
+	<ProjectReference Include="..\..\src\Web\Helpdesk.Web\Helpdesk.Web.csproj" />
   </ItemGroup>
 
   <ItemGroup>

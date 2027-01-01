@@ -1,15 +1,35 @@
 // The git side of a claim: what state a build starts from, and undoing a failed attempt. Nothing here
 // knows about slice state — the caller passes `base` and `cleanTree` (recorded on the `claimed` event).
 
-import { existsSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { execFileSync } from 'child_process';
 import { basename, dirname, join } from 'path';
 
+// Folders outside the kit's own one that its builds also write to, from `lib/kit.json`
+// ({ "extraPaths": ["../../tests/Web"] }), relative to the folder the kit is installed in.
+function extraPaths(kitDir) {
+  try {
+    const paths = JSON.parse(readFileSync(join(kitDir, 'lib', 'kit.json'), 'utf-8')).extraPaths;
+    return Array.isArray(paths) ? paths.filter((p) => typeof p === 'string' && p.trim()) : [];
+  } catch {
+    return [];
+  }
+}
+
 // The kit dir (.build-kit: slices, event store), .eventmodelers (credentials) and progress.txt belong to
 // the loop and the agent's bookkeeping, never to a slice's code — they are outside every check and every
-// discard below.
-function treePathspec(kitDir) {
-  return ['.', `:(exclude)${basename(kitDir)}`, ':(exclude).eventmodelers', ':(exclude)progress.txt'];
+// discard below. Excluded at every level, since a repo can hold more than one kit.
+function treePathspec(kitDir, paths = ['.', ...extraPaths(kitDir)]) {
+  const exclude = (pattern) => `:(top,exclude,glob)**/${pattern}`;
+  return [...paths, exclude(`${basename(kitDir)}/**`), exclude('.eventmodelers/**'), exclude('progress.txt')];
+}
+
+// The repo may start in a parent folder of the one the kit is installed in, e.g. for a kit in `src/Web`.
+export function isInGitRepo(projectDir) {
+  for (let dir = projectDir; ; dir = dirname(dir)) {
+    if (existsSync(join(dir, '.git'))) return true;
+    if (dirname(dir) === dir) return false;
+  }
 }
 
 function gitIn(projectDir, ...args) {
@@ -23,7 +43,7 @@ function currentBranch(projectDir) {
 // true: clean, false: uncommitted changes, null: not a git repo / git unavailable.
 export function isTreeClean(kitDir) {
   const projectDir = dirname(kitDir);
-  if (!existsSync(join(projectDir, '.git'))) return null;
+  if (!isInGitRepo(projectDir)) return null;
   try {
     return gitIn(projectDir, 'status', '--porcelain', '--', ...treePathspec(kitDir)).trim() === '';
   } catch {
@@ -35,7 +55,7 @@ export function isTreeClean(kitDir) {
 // local branches that exist. null when this is not a git repo / git is unavailable.
 export function gitBase(kitDir) {
   const projectDir = dirname(kitDir);
-  if (!existsSync(join(projectDir, '.git'))) return null;
+  if (!isInGitRepo(projectDir)) return null;
   try {
     const branch = gitIn(projectDir, 'symbolic-ref', '-q', '--short', 'HEAD').trim();
     const head = gitIn(projectDir, 'rev-parse', 'HEAD').trim();
@@ -73,7 +93,9 @@ export function discardUnfinishedWork(kitDir, planned, cleanTree, base = null) {
 
     // Scoped to the build's own paths, so the kit dir, .eventmodelers and progress.txt keep any staging.
     gitIn(projectDir, 'reset', '-q', 'HEAD', '--', ...spec);
-    gitIn(projectDir, 'checkout', '--', ...spec);
+    // `checkout` fails on a path without tracked files, e.g. a tests folder the attempt created.
+    const tracked = ['.', ...extraPaths(kitDir)].filter((p) => gitIn(projectDir, 'ls-files', '--', ...treePathspec(kitDir, [p])).trim());
+    if (tracked.length) gitIn(projectDir, 'checkout', '--', ...treePathspec(kitDir, tracked));
     gitIn(projectDir, 'clean', '-fdq', '--', ...spec);
     if (onOtherBranch) gitIn(projectDir, 'checkout', '-q', base.branch);
     for (const b of created) gitIn(projectDir, 'branch', '-D', b);

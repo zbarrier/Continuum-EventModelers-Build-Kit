@@ -8,7 +8,7 @@
 //     May resolve with the agent's final reply — quoted in the note if the slice ends up auto-blocked.
 
 import { readFileSync, mkdirSync, writeFileSync, existsSync, readdirSync } from 'fs';
-import { join, dirname, basename } from 'path';
+import { join, dirname, basename, resolve } from 'path';
 import { homedir } from 'os';
 import { execFileSync } from 'child_process';
 import { randomUUID } from 'crypto';
@@ -19,7 +19,7 @@ import { coalesce } from './slice-refresh.js';
 import { fold, statusKey } from './slice-state.js';
 import { readEvents } from './slice-events.js';
 import { claimSlice, recordEvent, settleSlice, settleLeftoverClaims } from './slice-run.js';
-import { isTreeClean } from './slice-git.js';
+import { isInGitRepo, isTreeClean } from './slice-git.js';
 import { syncLearnings } from './slice-learnings.js';
 import { createBuildLogShare, kitTypeOf, SYNC_STATE_FILE } from './build-log-share.js';
 import { curateIfDue } from './slice-curation.js';
@@ -909,15 +909,20 @@ function taskRequest(planned = null, cfg = null, pickupStatus = 'Planned', queue
 // taken for a person's own work and is never discarded). Idempotent; best effort.
 function ensureLearningsGitRules(kitDir) {
   const projectDir = dirname(kitDir);
-  if (!existsSync(join(projectDir, '.git'))) return;
+  if (!isInGitRepo(projectDir)) return;
+  let kit = basename(kitDir);
+  try {
+    // The rules are read from the repo root, which may be a parent folder of the one the kit is installed in.
+    kit = `${execFileSync('git', ['rev-parse', '--show-prefix'], { cwd: projectDir, encoding: 'utf-8' }).trim()}${kit}`;
+  } catch {}
   const rules = [
-    ['info/exclude', [`${basename(kitDir)}/events/`, `${basename(kitDir)}/events.log`, `${basename(kitDir)}/events.seq`, `${basename(kitDir)}/${SYNC_STATE_FILE}`]],
-    ['info/attributes', [`${basename(kitDir)}/AGENTS.md merge=union`]],
+    ['info/exclude', [`${kit}/events/`, `${kit}/events.log`, `${kit}/events.seq`, `${kit}/${SYNC_STATE_FILE}`]],
+    ['info/attributes', [`${kit}/AGENTS.md merge=union`]],
   ];
   for (const [name, lines] of rules) {
     try {
       // `--git-path` also resolves for a worktree, where .git is a file.
-      const path = join(projectDir, execFileSync('git', ['rev-parse', '--git-path', name], { cwd: projectDir, encoding: 'utf-8' }).trim());
+      const path = resolve(projectDir, execFileSync('git', ['rev-parse', '--git-path', name], { cwd: projectDir, encoding: 'utf-8' }).trim());
       mkdirSync(dirname(path), { recursive: true });
       const current = existsSync(path) ? readFileSync(path, 'utf-8') : '';
       const have = new Set(current.split('\n').map((l) => l.trim()));
