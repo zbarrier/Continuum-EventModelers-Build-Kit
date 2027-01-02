@@ -47,6 +47,7 @@ Copy the top of `ReportProblemPage.razor`. Every browser page needs all of it:
 - The project can't use the domain's types. Write private records in the component with the property names of the UI contract.
 - **Everything in this project is sent to the user.** No secrets, and no rule that matters may exist only here.
 - `BrowserLayout` is plain HTML. Anything that reacts to a click belongs in the page.
+- The page is empty until the browser has started it. `BrowserLayout` and its style sheet show "Loading..." until then, so a page doesn't need its own text for this.
 
 ## 4. Commands
 

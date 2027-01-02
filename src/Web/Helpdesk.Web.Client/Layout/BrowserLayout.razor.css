@@ -1,0 +1,14 @@
+.browser-page:has(*) + .browser-page-loading {
+    display: none;
+}
+
+.browser-page-slow {
+    visibility: hidden;
+    animation: browser-page-slow 0s 20s forwards;
+}
+
+@keyframes browser-page-slow {
+    to {
+        visibility: visible;
+    }
+}

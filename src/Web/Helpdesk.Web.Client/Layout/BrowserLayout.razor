@@ -9,7 +9,15 @@
     </MudAppBar>
     <MudMainContent>
         <MudContainer MaxWidth="MaxWidth.Large" Class="pt-6">
-            @Body
+            <div class="browser-page">@Body</div>
+
+            @* The page is empty until the browser has downloaded and started it. The style sheet hides this once the page shows. *@
+            <div class="browser-page-loading" role="status">
+                <MudText>Loading...</MudText>
+                <div class="browser-page-slow">
+                    <MudText>This is taking longer than usual. If the page doesn't appear, refresh it.</MudText>
+                </div>
+            </div>
         </MudContainer>
     </MudMainContent>
 </MudLayout>

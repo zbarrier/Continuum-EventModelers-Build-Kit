@@ -51,7 +51,8 @@ The mockup shows how the menu looks. Its entries are often only placeholders, so
 
 - Change the existing files; don't start over. `MainLayout` keeps its four MudBlazor providers, the `ErrorBoundary` and the menu button for small
   screens.
-- Give `BrowserLayout` the same bar and theme. It can't open and close a menu, so show its links in the bar or leave them out.
+- Give `BrowserLayout` the same bar and theme. It can't open and close a menu, so show its links in the bar or leave them out. Keep the `browser-page`
+  and `browser-page-loading` elements around `@Body` and their style sheet: without them, the page is blank while it starts.
 - Colors, font and corners go into `HelpdeskTheme`, not into the components.
 - Don't load a CSS framework and don't write CSS that imitates the mockup.
 

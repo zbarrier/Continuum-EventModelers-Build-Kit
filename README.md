@@ -115,6 +115,8 @@ node src/Web/.build-kit/ralph-claude.js
 - **Tests** are in `tests/Web`, for both web projects, and need no Docker. They don't run in a browser, so look at new pages yourself.
 - **Colors and fonts** are in `src/Web/Helpdesk.Web.Client/Layout/HelpdeskTheme.cs`. To let the agent follow your style guide, ask it in `src/Web` to
   "save our style guide". A slice on the board with only a screen becomes the layout around all pages.
+- **A `browserClient` page shows "Loading..." until the browser has started it.** That takes about a second with `dotnet run`. Started from Visual Studio
+  (F5), it can take 5 to 15 seconds, because Visual Studio's hot reload and debugging tools slow it down.
 
 **To leave it out**, delete `src/Web` and `tests/Web`, their lines in `Helpdesk.slnx`, and the web app's reference and lines in `src/Helpdesk.AppHost`.
 
