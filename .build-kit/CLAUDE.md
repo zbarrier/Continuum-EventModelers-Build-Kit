@@ -97,6 +97,7 @@ The state change `Assign Ticket`, the list view `Open Tickets` and the automatio
 ```text
 src/Features/Tickets/
   Abstractions/TicketAggregate/Slices/AssignTicket.cs        command, response, event, grain method
+  Abstractions/ValueObjects/TicketId.cs                      checks a value; one file per type
   Grains/TicketAggregate/Slices/AssignTicket.cs              rules and state change
   Abstractions/ReadModels/OpenTickets.cs                     what the view returns
   Projections/OpenTickets.cs                                 reader and projection interfaces

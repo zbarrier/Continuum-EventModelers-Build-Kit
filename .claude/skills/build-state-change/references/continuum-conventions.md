@@ -30,6 +30,7 @@ where you find which domain a context belongs to and which aggregate handles a c
 ```text
 src/Features/<Domain>/
   Abstractions/              grain interfaces, commands, responses, events, value objects, read model records
+	ValueObjects/<Type>.cs
 	<X>Aggregate/I<X>Grain.cs, <X>Streams.cs
 	<X>Aggregate/Slices/<Slice>.cs
 	ReadModels/<View>.cs
@@ -95,9 +96,14 @@ Never change another slice's rules or events, `Helpdesk.SharedKernel`, `Helpdesk
 ## 5. Value objects
 
 Every command value is checked by a value object with a private constructor and a static `Create` that returns
-`Result<T>`. Put it in the domain's `Abstractions` folder. `TicketId`, `TicketTitle` and `TicketPriority` are examples;
-`UserId` and `EmailAddress` are in `Helpdesk.SharedKernel`. A `bool`, or a number without limits, needs none. For a number
-the model says can't be negative:
+`Result<T>`. `TicketId`, `TicketTitle` and `TicketPriority` are examples. A `bool`, or a number without limits, needs none.
+
+- Put each one in its own file in the domain's `Abstractions/ValueObjects` folder, also when it is made of several values.
+  Look there and in `Helpdesk.SharedKernel/ValueObjects` (`UserId`, `EmailAddress`) first, and reuse a type that fits.
+- The folder isn't part of the namespace: use `Helpdesk.<Domain>.Abstractions`, as the examples do.
+- When the folder gets hard to scan, at about 40 files, group new types in subfolders by topic, such as `ValueObjects/Documents`.
+
+For a number the model says can't be negative:
 
 ```csharp
 [Alias("Carts.ItemPrice.V1"), GenerateSerializer, Immutable]

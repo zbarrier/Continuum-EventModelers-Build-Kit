@@ -62,7 +62,7 @@ Look up the command in the **domains and aggregates** table of `.build-kit/CLAUD
 Create `<X>Id`, `<X>Streams`, `I<X>Grain : IEventDrivenGrain`, the base event `<X>Event : DomainEvent` with `[Id(0)] <X>Id`, and the
 grain with its state. Copy them from the Tickets domain:
 
-- `Abstractions/TicketId.cs`, `Abstractions/TicketAggregate/TicketStreams.cs` and `ITicketGrain.cs`
+- `Abstractions/ValueObjects/TicketId.cs`, `Abstractions/TicketAggregate/TicketStreams.cs` and `ITicketGrain.cs`
 - `Grains/TicketAggregate/TicketGrain.cs`
 
 **With a lifecycle status in the model**, keep `EventDrivenStateMachineGrain` as `TicketGrain` has it: a `<X>Status` enum starting with
