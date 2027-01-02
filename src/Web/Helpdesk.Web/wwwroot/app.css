@@ -1,0 +1,4 @@
+/* FocusOnNavigate focuses the page's heading so screen readers announce it. It isn't a control, so it needs no outline. */
+h1[tabindex="-1"]:focus {
+    outline: none;
+}
